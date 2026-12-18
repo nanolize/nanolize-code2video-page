@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>Code to Video, but Nano</title>
+<link rel="icon" href="data:,">
+<style>
+/* Type: Nanolize typography tokens and self-hosted variable fonts in fonts/ (SIL Open Font License 1.1; see fonts/README.txt).
+   Nothing is loaded from another host. */
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/source-serif-4-latin-opsz-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/source-serif-4-latin-ext-opsz-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:200 900;font-display:swap;src:url(fonts/source-serif-4-latin-opsz-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:100 1000;font-display:swap;src:url(fonts/dm-sans-latin-opsz-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:100 1000;font-display:swap;src:url(fonts/dm-sans-latin-ext-opsz-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/geist-mono-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/geist-mono-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{
+  /* ----- families. The Latin face comes first; Chinese falls to the reader's own system face, serif with serif,
+     sans with sans, so a Chinese page needs no download. ----- */
+  --serif:"Source Serif 4","Iowan Old Style","Palatino Linotype",Georgia,"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;
+
+  /* ----- sizes for text: nine steps ----- */
+  --text-1:.6875rem;   /* 11px  tags inside diagrams */
+  --text-2:.75rem;     /* 12px  mono labels */
+  --text-3:.8125rem;   /* 13px  mono readouts, badges */
+  --text-4:.875rem;    /* 14px  small text, terminal lines */
+  --text-5:.9375rem;   /* 15px  navigation, small buttons, notes */
+  --text-6:1.0625rem;  /* 17px  body */
+  --text-7:1.1875rem;  /* 19px  item titles */
+  --text-8:1.3125rem;  /* 21px  panel titles */
+  --text-9:1.5rem;     /* 24px  minor headings */
+  /* ----- sizes for display: steps that grow with the window ----- */
+  --display-s1:clamp(1.375rem,2.5vw,2.125rem);
+  --display-s2:clamp(1.625rem,3.1vw,2.75rem);
+  --display-1:clamp(1.75rem,3.9vw,3rem);
+  --display-2:clamp(1.75rem,4.3vw,3.6rem);
+  --display-3:clamp(2.1rem,5.2vw,4rem);
+  --display-4:clamp(2.75rem,7.2vw,5.9rem);
+
+  /* ----- line height, letter spacing, weight ----- */
+  --leading-flat:1; --leading-display:1.08; --leading-snug:1.3; --leading-lede:1.45; --leading-label:1.5; --leading-body:1.55; --leading-code:1.9;
+  --tracking-display:-.02em; --tracking-tight:-.015em; --tracking-normal:0; --tracking-small:.01em; --tracking-micro:.018em; --tracking-wide:.06em;
+  --w-regular:400; --w-medium:500; --w-semibold:600; --w-bold:700;
+
+  /* ----- the serif at display sizes: optical size 24 and slightly heavier so thin strokes hold on a dark ground. ----- */
+  --serif-display-opsz:24; --serif-display-weight:430;
+}
+body{font-synthesis:none}
+
+/* A page that introduces what nano-skills does, in three parts: the effect in three figures, one comparison to
+   watch (two pictures on one clock, with its own figures), and the list of all comparisons.
+   The look follows the Nanolize homepage: a near-black page, hairlines instead of boxes, one centred axis.
+   Three voices: the serif says the names and the big figures, the sans explains, and the mono, small, labels
+   and reads out. Green is the only accent and it means one thing: the model + nano-skills. The model alone is the neutral grey.
+   Red appears only where a figure rose. */
+:root{
+  color-scheme:dark;
+  --hi:255,255,255;
+  --bg:#050607; --card:linear-gradient(180deg,#0C0E12,#07080A);
+  --line:rgba(var(--hi),.10); --line-2:rgba(var(--hi),.06); --line-strong:rgba(var(--hi),.22);
+  --ink:#F2F4F7; --ink-2:#A3ABB8; --ink-3:#7F8386; --ink-sub:#98A1B0; --mute:#4A5160;
+  --grad-a:#fff; --grad-b:#8E97A6;
+  --green:#76B900; --green-f:#76B900; --red:#FF6B57;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:var(--text-6);line-height:var(--leading-body);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul,table{margin:0}
+ol,ul{padding:0;list-style:none}
+a{color:inherit;text-decoration:underline;text-decoration-color:rgba(var(--hi),.3);text-underline-offset:5px}
+a:hover{text-decoration-color:rgb(var(--hi))}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1216px;margin-inline:auto;padding-inline:16px}
+@media (min-width:760px){.wrap{padding-inline:32px}}
+.m{font-family:var(--mono);font-size:var(--text-2);line-height:var(--leading-label);letter-spacing:var(--tracking-small);color:var(--ink-3)}   /* a label */
+.display{font-family:var(--serif);font-weight:var(--serif-display-weight);font-variation-settings:"opsz" var(--serif-display-opsz);letter-spacing:var(--tracking-display)}
+
+/* ---------- buttons and choices: pills with a hairline ring ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 16px;border:0;border-radius:999px;background:rgba(5,6,7,.5);box-shadow:inset 0 0 0 1px rgba(var(--hi),.2);font-weight:var(--w-semibold);font-size:var(--text-5);line-height:1;white-space:nowrap;transition:background .2s,box-shadow .2s,color .2s}
+.btn:hover{box-shadow:inset 0 0 0 1px rgba(var(--hi),.5)}
+.btn[aria-pressed="true"]{background:rgba(var(--hi),.07);box-shadow:inset 0 0 0 1px rgba(var(--hi),.5)}
+.btn[aria-pressed="false"]{color:var(--ink-2)}
+.btn svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+#prev:hover svg{transform:translateX(-3px)}
+#next:hover svg{transform:translateX(3px)}
+.ctl{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:var(--text-1);line-height:1;letter-spacing:var(--tracking-wide);text-transform:uppercase;white-space:nowrap;color:var(--ink-3)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(var(--hi),.16)}
+.seg button{height:28px;padding:0 13px;border:0;border-radius:999px;background:none;font-family:var(--sans);font-weight:var(--w-medium);font-size:var(--text-4);line-height:1;letter-spacing:0;text-transform:none;white-space:nowrap;color:var(--ink-2);transition:background .2s,color .2s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:rgba(var(--hi),.12);color:var(--ink)}
+.seg button:disabled{color:var(--mute);cursor:not-allowed}
+
+/* ---------- the chosen comparison: its name, the player, its figures ---------- */
+.hero{padding-top:clamp(40px,7vh,84px);text-align:center}
+.hero h1{margin-top:22px;font-size:min(var(--display-3),12vw);line-height:1.06;text-wrap:balance}
+.hero h1 span{padding-bottom:.08em;background:linear-gradient(180deg,var(--grad-a) 30%,var(--grad-b));-webkit-background-clip:text;background-clip:text;-webkit-box-decoration-break:clone;box-decoration-break:clone;color:transparent}
+.effect{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;max-width:46rem;margin:clamp(28px,4vw,44px) auto 0}
+.define{max-width:38em;margin:clamp(20px,2.6vw,28px) auto 0;font-size:var(--text-4);line-height:1.5;color:var(--ink-3)}
+.stage{padding-top:clamp(64px,9vw,120px)}
+.stage-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:16px 24px;margin-bottom:clamp(20px,2.6vw,32px);text-align:center}
+#prev{justify-self:start}
+#next{justify-self:end}
+.eyebrow{display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--mono);font-size:var(--text-1);line-height:1;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--ink-2)}
+.eyebrow::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:var(--green-f)}
+.stage-head h2{margin-top:16px;font-size:var(--display-s2);line-height:var(--leading-display);text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 0;margin-top:10px;font-family:var(--mono);font-size:var(--text-2);line-height:var(--leading-label);letter-spacing:var(--tracking-small);color:var(--ink-3)}
+.meta b{font-weight:var(--w-regular);color:var(--ink-2)}
+.meta span + span{margin-left:12px;padding-left:12px;border-left:1px solid var(--line)}
+
+.viewer{border:1px solid var(--line);border-radius:24px;background:var(--card);overflow:hidden}
+.screens{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#000;cursor:pointer}
+.pane{position:relative;aspect-ratio:16/9;overflow:hidden;background:#020203}
+.pane video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;display:block}
+.poster{position:absolute;inset:0;z-index:1;background:center/cover no-repeat}
+.screens.started .poster{display:none}
+/* A picture's name tag is also its sound switch: the speaker in it is crossed out while that video is muted. */
+.tag,.done{position:absolute;z-index:4;padding:5px 11px;border-radius:999px;background:rgba(5,6,7,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:var(--mono);font-size:var(--text-2);line-height:1.2;letter-spacing:var(--tracking-small);white-space:nowrap}
+.tag{top:12px;left:12px;display:inline-flex;align-items:center;gap:7px;max-width:calc(100% - 24px);border:0;color:var(--ink);transition:background .2s}
+.tag:hover{background:rgba(5,6,7,.92)}
+.tag:disabled{cursor:not-allowed}
+.tag:disabled svg{opacity:.35}
+.tag span{overflow:hidden;text-overflow:ellipsis}
+.tag svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.tag[aria-pressed="true"] .off,.tag[aria-pressed="false"] .on{display:none}
+.pane-b .tag{color:var(--green)}
+.done{left:50%;bottom:14px;transform:translateX(-50%);display:none;color:var(--ink-2);pointer-events:none}
+.pane.is-done .done{display:block}
+.msg{position:absolute;inset:0;z-index:2;display:none;place-content:center;justify-items:center;gap:6px;padding:20px;text-align:center;color:var(--ink-3);font-size:var(--text-4);background:#07080A}
+.msg b{color:var(--ink);font-weight:var(--w-medium);font-size:var(--text-6)}
+.pane.empty .msg.none,.pane.failed .msg.fail{display:grid}
+.pane.empty video,.pane.failed video,.pane.empty .poster,.pane.failed .poster{display:none}
+.spin{position:absolute;top:14px;right:14px;z-index:4;display:none;width:18px;height:18px;border:2px solid rgba(var(--hi),.2);border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite}
+.pane.is-waiting .spin{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:12px clamp(14px,2vw,22px);border-top:1px solid var(--line)}
+.play{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--ink);color:var(--bg);transition:background .2s,box-shadow .2s}
+.play:hover{background:#fff;box-shadow:0 0 0 4px rgba(var(--hi),.1)}
+.play svg{width:18px;height:18px}
+.time{flex:none;min-width:14ch;font-family:var(--mono);font-weight:var(--w-medium);font-size:var(--text-3);line-height:1.35;letter-spacing:var(--tracking-small);font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.time b{font-weight:inherit;color:var(--ink)}
+.scrub{position:relative;flex:1 1 240px;display:flex;align-items:center;height:28px}
+.bar{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;cursor:pointer}
+.bar::-webkit-slider-runnable-track{height:3px;border-radius:99px;background:linear-gradient(to right,var(--ink) var(--p,0%),rgba(var(--hi),.14) var(--p,0%))}
+.bar::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5.5px;border:0;border-radius:50%;background:var(--ink)}
+.bar::-moz-range-track{height:3px;border-radius:99px;background:rgba(var(--hi),.14)}
+.bar::-moz-range-progress{height:3px;border-radius:99px;background:var(--ink)}
+.bar::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink)}
+.tick{position:absolute;top:50%;width:2px;height:13px;margin:-6.5px 0 0 -1px;border-radius:1px;pointer-events:none}
+.viewer:fullscreen{display:flex;flex-direction:column;border:0;border-radius:0;background:#000}
+.viewer:fullscreen .screens{flex:0 0 auto;margin-block:auto}
+
+/* Under each picture, what it is: the run's name and a readout, in the mono. */
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:4px 2px;margin-top:14px;padding-inline:clamp(18px,2.6vw,30px)}
+.spec{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;font-family:var(--mono);font-size:var(--text-2);line-height:var(--leading-label);letter-spacing:var(--tracking-small);font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.spec b{font-weight:var(--w-regular);color:var(--ink-2)}
+.spec.nano b{color:var(--green)}
+
+/* The figures: for each measure the change as a big serif figure, then the two runs as hairline bars on one scale. */
+.facts{margin-top:clamp(28px,3.6vw,44px);border:1px solid var(--line);border-radius:24px;background:var(--card);overflow:hidden}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{display:grid;align-content:start;gap:clamp(16px,2vw,24px);min-width:0;padding:clamp(18px,2.6vw,30px)}
+.tile + .tile{border-left:1px solid var(--line)}
+.big{display:grid;gap:8px}
+.big b{font-size:var(--display-1);line-height:var(--leading-flat);font-variant-numeric:tabular-nums;color:var(--green)}
+.big b small{font-size:.5em;letter-spacing:0;margin-left:.06em}
+.big.up b{color:var(--red)}
+.cmp{display:grid;gap:14px}
+.cmp .line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:7px 12px;font-family:var(--mono);font-size:var(--text-2);line-height:1.35;letter-spacing:var(--tracking-small);font-variant-numeric:tabular-nums}
+.cmp .k{color:var(--ink-2)}
+.cmp b{font-weight:var(--w-medium);font-size:var(--text-3);white-space:nowrap;color:var(--ink)}
+.cmp .track{grid-column:1/-1;display:block;height:3px;border-radius:99px;background:rgba(var(--hi),.07)}
+.cmp .track i{display:block;height:100%;border-radius:99px;background:var(--mute)}
+.cmp .nano .k,.cmp .nano b{color:var(--green)}
+.cmp .nano .track i{background:var(--green-f)}
+.tile .note{font-size:var(--text-4);line-height:1.5;color:var(--ink-3)}
+.more{border-top:1px solid var(--line)}
+.more summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px clamp(18px,2.6vw,30px);list-style:none;cursor:pointer;font-size:var(--text-5);color:var(--ink-2);transition:color .2s}
+.more summary::-webkit-details-marker{display:none}
+.more summary:hover{color:var(--ink)}
+.more summary svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.more[open] summary svg{transform:rotate(180deg)}
+.about{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(22px,3.4vw,52px);padding:6px clamp(18px,2.6vw,30px) clamp(18px,2.6vw,30px)}
+.about h3{margin-bottom:12px;font-family:var(--mono);font-weight:var(--w-regular);font-size:var(--text-1);line-height:1;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--ink-3)}
+.prompt p{max-width:68ch;font-size:var(--text-5);color:var(--ink-2);overflow-wrap:anywhere}
+.notes{display:grid;gap:10px;font-size:var(--text-4);line-height:1.5;color:var(--ink-3)}
+
+/* ---------- sections: a centred head in the serif over one scene ---------- */
+.sec{padding-top:clamp(72px,10vw,136px)}
+.head{max-width:60rem;margin-inline:auto;text-align:center}
+.h2{font-size:var(--display-s2);line-height:var(--leading-display);text-wrap:balance}
+.lede{max-width:38em;margin:16px auto 0;color:var(--ink-sub);text-wrap:balance}
+@media (min-width:760px){.lede{font-size:var(--text-7);line-height:var(--leading-lede)}}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px;margin-top:clamp(24px,3.4vw,40px)}
+
+/* ---------- the list: one row per comparison. A bar is the model alone, whole: the green part is what the model +
+   nano-skills still used, the grey part what it cut (the grey of the model's own bar in the figures above).
+   A rise is marked with a triangle and the red. ---------- */
+.scroll{overflow-x:auto;margin-top:18px;border:1px solid var(--line);border-radius:24px;background:var(--card);padding:8px clamp(8px,1.4vw,18px) 12px}
+.list{width:100%;min-width:1000px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.list th,.list td{padding:14px 12px;border-top:1px solid var(--line-2);text-align:left;vertical-align:top;font-weight:var(--w-regular)}
+.list thead th{border-top:0;padding-block:12px 8px;font-family:var(--mono);font-size:var(--text-2);line-height:var(--leading-label);letter-spacing:var(--tracking-small);white-space:nowrap;color:var(--ink-3)}
+.list thead button{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;letter-spacing:inherit;color:inherit;transition:color .2s}
+.list thead button:hover,.list th[aria-sort="ascending"] button,.list th[aria-sort="descending"] button{color:var(--ink)}
+.list thead .arrow{min-width:1em}
+.list .c-title{width:27%}
+.list .c-theme{width:21%}
+.list .c-tool{width:13%}
+.list .row{cursor:pointer}
+.list .row > *{transition:background .2s}
+.list .row:hover > *{background:rgba(var(--hi),.04)}
+.list .row[aria-current="true"] > *{background:rgba(var(--hi),.07)}
+.list .name{display:flex;align-items:flex-start;gap:14px}
+.list .name img{flex:none;width:80px;aspect-ratio:16/9;margin-top:2px;border-radius:8px;object-fit:cover;background:#000}
+.list .open{padding:0;border:0;background:none;text-align:left;font-weight:var(--w-medium);font-size:var(--text-6);line-height:var(--leading-snug);letter-spacing:-.01em}
+.list .sub{display:block;margin-top:3px;font-family:var(--sans);font-weight:var(--w-regular);font-size:var(--text-4);line-height:1.45;letter-spacing:0;color:var(--ink-3)}
+.list .what{font-size:var(--text-4);line-height:1.5;color:var(--ink-2)}
+.list .tool{font-size:var(--text-5);color:var(--ink-2)}
+.list .grp > *{padding-block:20px 12px;border-top-color:var(--line-strong);vertical-align:baseline}
+.list .grp:first-child > *{border-top:0;padding-top:12px}
+.list .grp th{font-weight:var(--w-medium);font-size:var(--text-7);line-height:var(--leading-snug);letter-spacing:var(--tracking-tight)}
+.list .grp th small{margin-left:12px;font-family:var(--mono);font-weight:var(--w-regular);font-size:var(--text-2);letter-spacing:var(--tracking-small);color:var(--ink-3)}
+.list .med{font-family:var(--mono);font-size:var(--text-1);line-height:1;letter-spacing:var(--tracking-wide);text-transform:uppercase;white-space:nowrap;color:var(--ink-3)}
+.list .med b{margin-left:8px;font-weight:var(--w-medium);font-size:var(--text-3);letter-spacing:var(--tracking-small);color:var(--green)}
+.list .med b.up{color:var(--red)}
+.list .num{white-space:nowrap}
+.list .num .est{white-space:normal}
+.fig{display:block;font-family:var(--mono);font-weight:var(--w-medium);font-size:var(--text-3);line-height:1.35;letter-spacing:var(--tracking-small);color:var(--green)}
+.fig.up{color:var(--red)}
+.meter{display:flex;gap:2px;height:5px;margin:7px 0 6px}
+.meter i{flex:none;height:100%;border-radius:99px;background:var(--green-f)}
+.meter .cut{flex:1;background:var(--mute)}
+.pair{display:block;font-family:var(--mono);font-size:var(--text-2);line-height:var(--leading-label);letter-spacing:var(--tracking-small);color:var(--ink-3)}
+.pair .est{display:block}
+.after{max-width:60em;margin:20px auto 0;text-align:center;text-wrap:balance;font-size:var(--text-5);color:var(--ink-3)}
+
+.foot{margin-top:clamp(72px,10vw,136px);border-top:1px solid var(--line-2);padding-block:clamp(32px,5vw,56px);font-size:var(--text-4);line-height:1.6;color:var(--ink-3)}
+.foot .wrap{display:grid;gap:8px}
+.foot p{max-width:58em}
+
+@media (max-width:899px){
+  .tiles,.about{grid-template-columns:1fr}
+  .tile + .tile{border-left:0;border-top:1px solid var(--line)}
+}
+/* On a phone the two pictures stand one over the other, and the table is one block for each comparison, so
+   nothing scrolls sideways: its name, what it shows and the tool, then the three measures side by
+   side, each under its own name (the table's head is not shown). */
+@media (max-width:759px){
+  .stage-head{grid-template-columns:1fr 1fr}
+  .stage-title{grid-area:1/1/2/-1}
+  .meta{flex-direction:column;align-items:center}
+  .meta span + span{margin-left:0;padding-left:0;border-left:0}
+  .screens{grid-template-columns:1fr}
+  .specs{grid-template-columns:1fr}
+  .effect{gap:12px}
+  .scroll{overflow:visible;padding:2px 14px 6px}
+  .list,.list tbody{display:block;min-width:0}
+  .list thead{display:none}
+  .list tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;padding:18px 0 16px;border-top:1px solid var(--line-2)}
+  .list{table-layout:auto}
+  .list tr > th,.list tr > td,.list tr > .num,.list tr > .what,.list tr > .tool{width:auto;min-width:0;max-width:none;padding:0;border:0}
+  .list tbody th,.list .what{grid-column:1/-1}
+  .list .tool{grid-column:1/-1;white-space:normal}
+  .list .tool .sub{display:inline;margin-left:8px}
+  .list .num{white-space:normal}
+  .list .num::before{content:attr(data-label);display:block;margin-bottom:7px;font-family:var(--mono);font-size:var(--text-1);line-height:1;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--ink-3)}
+  .list .grp{padding-top:26px;border-top-color:var(--line-strong)}
+  .list .grp:first-child,.list .row:first-child{border-top:0}
+  .list .grp th small{display:block;margin:4px 0 0}
+  .list .med{display:block;line-height:1.6}
+  .list .med b{display:block;margin-left:0}
+  .list .row:hover > *,.list .row[aria-current="true"] > *{background:none}
+  .list .row[aria-current="true"]{margin-inline:-8px;padding-inline:8px;border-radius:12px;background:rgba(var(--hi),.07)}
+  .pair{font-size:var(--text-1)}
+  .pair{white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .spin{animation-duration:2.4s}
+  *,*::before,*::after{transition:none!important}
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">A model vs the model + nano-skills</p>
+      <h1 class="display"><span>Code to Video, but Nano</span></h1>
+      <p class="lede">Write the code behind a video with nano-skills: much less code and money, for the same result.</p>
+      <div class="effect" id="effect"></div>
+      <p class="define">Mean change across the <span id="h-count"></span> on this page. Code size is the codebase a run wrote for its video, converted to tokens.</p>
+    </div>
+  </section>
+
+  <section class="stage" id="stage" aria-label="Comparison player">
+    <div class="wrap">
+      <div class="stage-head">
+        <button class="btn" id="prev" type="button" title="Previous comparison ([)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Previous</button>
+        <div class="stage-title">
+          <p class="eyebrow" id="eyebrow"></p>
+          <h2 class="display" id="title"></h2>
+          <p class="meta" id="chips"></p>
+        </div>
+        <button class="btn" id="next" type="button" title="Next comparison (])">Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      </div>
+    </div>
+    <div class="wrap">
+    <div class="viewer" id="viewer">
+      <div class="screens" id="screens">
+        <div class="pane pane-a" id="pane-a">
+          <video id="vid-a" muted playsinline preload="metadata"></video>
+          <div class="poster"></div>
+          <button class="tag" type="button" data-audio="a" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z"/><path class="on" d="M10.4 5.6a3.4 3.4 0 0 1 0 4.8M12.2 3.8a6 6 0 0 1 0 8.4"/><path class="off" d="m10.6 6.2 3.6 3.6m0-3.6-3.6 3.6"/></svg><span></span></button>
+          <div class="msg none"><b>No video</b><span>This run rendered no valid video</span></div>
+          <div class="msg fail"><b>This video cannot be opened</b><span>This video failed to load</span></div>
+          <span class="done"></span><span class="spin" aria-hidden="true"></span>
+        </div>
+        <div class="pane pane-b" id="pane-b">
+          <video id="vid-b" muted playsinline preload="metadata"></video>
+          <div class="poster"></div>
+          <button class="tag" type="button" data-audio="b" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z"/><path class="on" d="M10.4 5.6a3.4 3.4 0 0 1 0 4.8M12.2 3.8a6 6 0 0 1 0 8.4"/><path class="off" d="m10.6 6.2 3.6 3.6m0-3.6-3.6 3.6"/></svg><span></span></button>
+          <div class="msg none"><b>No video</b><span>This run rendered no valid video</span></div>
+          <div class="msg fail"><b>This video cannot be opened</b><span>This video failed to load</span></div>
+          <span class="done"></span><span class="spin" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="play" id="play" type="button" aria-label="Play"></button>
+        <div class="time mono"><b id="now">0:00.0</b> / <span id="total">0:00.0</span></div>
+        <div class="scrub"><input class="bar" id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Playback position"><span class="tick" id="tick" hidden></span></div>
+        <button class="btn" id="fs" type="button">Fullscreen</button>
+      </div>
+    </div>
+      <div class="specs" id="specs"></div>
+    </div>
+    <div class="wrap">
+      <div class="facts">
+        <div class="tiles" id="tiles"></div>
+        <details class="more">
+          <summary><span id="more-label">Brief</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></summary>
+          <div class="about">
+            <div class="prompt">
+              <h3 id="prompt-h">Brief excerpt</h3>
+              <p id="prompt"></p>
+            </div>
+            <div id="notes-box" hidden><h3>Notes</h3><ul class="notes" id="notes"></ul></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="list" aria-label="List of all comparisons">
+    <div class="wrap">
+      <div class="head">
+        <h2 class="h2 display">All comparisons</h2>
+        <p class="lede"><span id="l-count"></span> across <span id="l-briefs"></span> briefs. Click a row to play it.</p>
+      </div>
+      <div class="tools"><div class="ctl">Group by<div class="seg" id="l-group" role="group" aria-label="How the list is grouped"></div></div></div>
+      <div class="scroll">
+        <table class="list">
+          <thead><tr id="l-head"></tr></thead>
+          <tbody id="l-body"></tbody>
+        </table>
+      </div>
+      <p class="after">Each bar is the model alone: the green part is what the model + nano-skills used, the grey part what it cut. The two figures under a bar are those two runs. Code size is a run's codebase converted to tokens; * marks an estimated cost.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>All comparisons pair a model run alone against the same model with nano-skills on the same brief. Videos are encoded for web playback; reported code size, session tokens and cost reflect the original runs.</p>
+    <p>Code size is a run's codebase converted to tokens. Themes group the briefs for browsing.</p>
+  </div>
+</footer>
+
+<script id="data" type="application/json">{"meta":{"themes":["Nature & landscape","Architecture & city","Machines & mechs","Space & flight","Abstract & fantasy"],"tools":["Blender","C++","Three.js","OpenGL + GLSL"]},
+"cases":[
+{"id":"wandering-earth-elevator","title":"Wandering Earth Elevator","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Blender Cycles","prompt":"From the Equator to Orbit. Using Blender, recreate the space elevator of The Wandering Earth II at photorealistic quality as a 60-second, 4K, cinematic continuous shot: start at the ground base, follow the elevator as it climbs at high speed through the clouds and the atmosphere, and arrive in space looking down on the whole Earth. Study the film's design and real aerospace engineering sources in depth, and make full use of sub-agents to keep refining the mechanical structure, the detail of the environment, the sense of scale, the lighting and the camera movement, until the result is as close as possible to the visual standard of a top science-fiction film.","metrics":{"code":{"l":52823,"r":22440,"pct":-57.52},"session":{"l":21955009,"r":4656954,"pct":-78.79},"cost":{"l":12.2052,"r":3.7444,"pct":-69.32,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/wandering-earth-elevator__no-skill.mp4","w":1920,"h":1080,"fps":24.0,"dur":45.0,"mib":27.1,"thumb":"thumbs/wandering-earth-elevator__no-skill.webp"},"b":{"file":"videos/wandering-earth-elevator__nano-skills.mp4","w":1920,"h":1080,"fps":24.0,"dur":45.0,"mib":31.6,"thumb":"thumbs/wandering-earth-elevator__nano-skills.webp"},"theme":"Space & flight","subject":"The space elevator of The Wandering Earth II, from the equatorial base to orbit","tool":"Blender","promptTranslated":true},
+{"id":"alpine-river-flyover","title":"Alpine River Flyover","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"ModernGL + GLSL","prompt":"Brief · Procedural nature / cinematic landscape (2K60 version). Domain: procedurally generated natural scenery (like the aerial shots of a landscape documentary). Direction: fully procedural terrain — mountains, canyons, rivers or sea, clouds, fog, vegetation — with the camera skimming low over it as the light changes from sunrise to dusk (or from day to a starry sky). You may raymarch the terrain (Shadertoy style) or model and render it procedurally with Blender Python scripts. Key points: it should look like real aerial footage — volumetric clouds, atmospheric scattering, reflections on water, distance fog, with good transitions between several different scenes; add a synthesized natural ambience (wind and water synthesized from noise) and a soft score. Output spec: 2560×1440 at 60 fps (2K60), 55–75 seconds long, at high quality (enough samples, stable over time, no flicker).","metrics":{"code":{"l":85700,"r":9979,"pct":-88.4},"session":{"l":37660000,"r":9820000,"pct":-73.92},"cost":{"l":20.87,"r":6.53,"pct":-68.71,"est":{"l":true,"r":true}}},"notes":["This brief was part of the development set used while designing nano-skills, so its figures may be optimistic.","Both runs passed review against the brief and play normally, though their duration (about 60 s, matching the brief) differed from a stricter automated length check."],"a":{"file":"videos/alpine-river-flyover__no-skill.mp4","w":1920,"h":1080,"fps":60.0,"dur":60.0,"mib":25.8,"thumb":"thumbs/alpine-river-flyover__no-skill.webp"},"b":{"file":"videos/alpine-river-flyover__nano-skills.mp4","w":1920,"h":1080,"fps":60.0,"dur":60.0,"mib":25.1,"thumb":"thumbs/alpine-river-flyover__nano-skills.webp"},"theme":"Nature & landscape","subject":"A low aerial flight over procedural terrain while the light changes through the day","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"slow-light-in-a-rainy-alley","title":"Slow Light in a Rainy Alley","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js WebGL","prompt":"Create a single self-contained HTML file using three.js that renders a physically exact \"what if\" film: a quiet old-town street at night in a world where light travels at only 5 metres per second. Someone switches on a lamp, and we watch the light itself crawl through the scene. The light is the hero, and it must be correct…","metrics":{"code":{"l":31467,"r":18301,"pct":-41.84},"session":{"l":7463052,"r":2633958,"pct":-64.71},"cost":{"l":5.8474,"r":2.9298,"pct":-49.9,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/slow-light-in-a-rainy-alley__no-skill.mp4","w":1920,"h":1080,"fps":24.0,"dur":45.0,"mib":31.4,"thumb":"thumbs/slow-light-in-a-rainy-alley__no-skill.webp"},"b":{"file":"videos/slow-light-in-a-rainy-alley__nano-skills.mp4","w":1920,"h":1080,"fps":24.0,"dur":45.0,"mib":34.2,"thumb":"thumbs/slow-light-in-a-rainy-alley__nano-skills.webp"},"theme":"Architecture & city","subject":"An old street at night where light travels at 5 m/s, so the lamplight is seen spreading","tool":"Three.js"},
+{"id":"neon-city","title":"Neon City","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Spectacle · Neon city on a rainy night. Domain: a cyberpunk city (an original city, not any real one). Direction: on a rainy night the camera follows a flying car through a procedurally generated city of super-tall towers: a dive from above the clouds → weaving through canyons of buildings → skimming past neon signs and holographic adverts → flying low over flooded streets (the ground reflects the neon) → climbing out through the clouds to see the moon. Key points: thousands of buildings and windows generated by code; reflections on wet ground, streaks of rain, glow and volumetric light in the fog; the text and graphics on the signs also generated by code; a synthesized synthwave score, with an engine sound that follows the speed.","metrics":{"code":{"l":65500,"r":17000,"pct":-74.0},"session":{"l":14760000,"r":14620000,"pct":-0.95},"cost":{"l":28.24,"r":23.87,"pct":-15.47,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/neon-city__no-skill.mp4","w":1920,"h":1080,"fps":30.0,"dur":67.2,"mib":29.2,"thumb":"thumbs/neon-city__no-skill.webp"},"b":{"file":"videos/neon-city__nano-skills.mp4","w":1920,"h":1080,"fps":60.0,"dur":66.0,"mib":28.9,"thumb":"thumbs/neon-city__nano-skills.webp"},"theme":"Architecture & city","subject":"A flying car crosses a cyberpunk city on a rainy night","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"samurai-storm","title":"Samurai Storm","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Samurai Storm. 0–6 s: in a night of pouring rain, skimming close to blue-grey tiled, upturned eaves and past black-lacquered wooden railings, through a sky full of racing cherry petals. 6–12 s: a huge blue-white forked bolt of lightning lights up the whole seven-storey castle keep and the cliffs and waterfalls around it, the raindrops flashing silver for an instant. 12–18 s: the camera circles and dives at speed along the stone walls that ring the mountain and along rows of burning vermilion torches, with sparks, rain and petals mingling in the gale. 18–24 s: pull back to the cloud-wrapped summit, looking down on the fortress on its lone peak, ablaze with lights and wreathed in lightning. Ink black, scarlet torches, cold cyan lightning, with a score of taiko, shakuhachi and shamisen.","metrics":{"code":{"l":25109,"r":17420,"pct":-30.62},"session":{"l":3675476,"r":1565655,"pct":-57.4},"cost":{"l":3.577,"r":2.3743,"pct":-33.62,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"file":"videos/samurai-storm__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/samurai-storm__no-skill.webp"},"b":{"file":"videos/samurai-storm__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/samurai-storm__nano-skills.webp"},"theme":"Architecture & city","subject":"A seven-storey castle keep in a thunderstorm: lightning, torches, cherry petals","tool":"Three.js","promptTranslated":true},
+{"id":"mech-arena","title":"Mech Arena","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Game · Mech arena. Genre: third-person mech combat (original mechs and factions). Direction: a 2v2 match in a procedurally generated arena of industrial ruins, with all four mechs driven by AI that you write. The mechs walk, dash and jump on thrusters, carry two weapons (ballistic and energy), and have overheating and shields. The film is one complete match: entrance → probing fire → one mech goes down → a 1v2 endgame turned around → the deciding blow. The game must really run: write a real game core with movement, collision, ballistics, damage, AI decisions and a win condition, and render every frame from the game state. You may fix the random seed, pick the most exciting match, and add director's shots (follow cam, slow motion, kill close-ups). Visuals: metal PBR materials, dynamic shadows, thruster flames and dust particles, shell casings, explosion shockwaves, screen shake. The HUD needs health bars, heat bars and kill notices.","metrics":{"code":{"l":117100,"r":28300,"pct":-75.9},"session":{"l":30660000,"r":21310000,"pct":-30.5},"cost":{"l":58.63,"r":27.6,"pct":-52.93,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/mech-arena__no-skill.mp4","w":1920,"h":1080,"fps":60.0,"dur":62.9,"mib":27.4,"thumb":"thumbs/mech-arena__no-skill.webp"},"b":{"file":"videos/mech-arena__nano-skills.mp4","w":1920,"h":1080,"fps":60.0,"dur":72.0,"mib":31.4,"thumb":"thumbs/mech-arena__nano-skills.webp"},"theme":"Machines & mechs","subject":"A 2v2 mech match in industrial ruins, rendered from a game core that really runs","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"clockwork","title":"Clockwork","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Spectacle · Watch movement. Domain: precision mechanics in the style of macro photography. Direction: the world inside a mechanical watch. The camera starts at the dial and passes through it into the movement: the mainspring storing energy → the gear train transmitting it → the escapement advancing beat by beat → the balance wheel and hairspring swinging as if breathing → finally the whole tourbillon rotating, as the climax. The ending pulls back to the dial as the second hand reaches 12. Key points: tooth counts and gear ratios must be real, and the gears must mesh without passing through each other; the motion of the escapement and the balance must be computed from simple physics or kinematics; materials such as brushed metal, ruby bearings and blued-steel screws, with the shallow depth of field of macro shots; the beat of the score aligned with the tick of the escapement.","metrics":{"code":{"l":52400,"r":15500,"pct":-70.4},"session":{"l":24610000,"r":9370000,"pct":-61.93},"cost":{"l":32.55,"r":22.14,"pct":-31.98,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/clockwork__no-skill.mp4","w":1920,"h":1080,"fps":30.0,"dur":67.2,"mib":29.1,"thumb":"thumbs/clockwork__no-skill.webp"},"b":{"file":"videos/clockwork__nano-skills.mp4","w":1920,"h":1080,"fps":30.0,"dur":64.0,"mib":27.4,"thumb":"thumbs/clockwork__nano-skills.webp"},"theme":"Machines & mechs","subject":"A macro tour of a watch movement: mainspring, gear train, escapement, tourbillon","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"celestial-brass-orrery-astra","title":"Celestial Brass Orrery","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Pure C++17 Raytracer","prompt":"Project Brief: \"Celestial Brass Orrery\" — Pure C++17 Native Procedural Raytracer & Audio Film Build a standalone, deterministic, 100% procedural C++17 native software-rendered short film in the current working directory (`g++ -O3 -fopenmp`), piping raw RGB frames and synthesized stereo WAV audio directly into `ffmpeg`…","metrics":{"code":{"l":14118,"r":9046,"pct":-35.93},"session":{"l":1805232,"r":440734,"pct":-75.59},"cost":{"l":1.9738,"r":0.9851,"pct":-50.09,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/celestial-brass-orrery-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.2,"thumb":"thumbs/celestial-brass-orrery-astra__no-skill.webp"},"b":{"file":"videos/celestial-brass-orrery-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.9,"thumb":"thumbs/celestial-brass-orrery-astra__nano-skills.webp"},"theme":"Machines & mechs","subject":"A brass orrery: turning orbital arms, glass planets and an eclipse","tool":"C++"},
+{"id":"dyson-sphere","title":"Dyson Sphere","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Dyson Sphere. 0–6 s: close to the star's corona, over surging arcs of white-hot, gold-red plasma, the camera threads through the gaps in an array of giant obsidian hexagonal collector sails. 6–12 s: a sharp acceleration and climb, as thousands of glowing collector rings unfold in layered concentric orbits around the sun and golden beams of energy converge on the equatorial hub tower. 12–18 s: a sideways pass through a rotating giant gravity-ring corridor, with backlit prominences and stellar dust streaking past metal trusses. 18–24 s: pull back to galactic scale, looking down on the brilliant star half-wrapped in geometric rings against the Milky Way. Blazing gold, obsidian metal, blue-white arcs of energy, with an epic orchestral score of low-frequency pulses.","metrics":{"code":{"l":20788,"r":12847,"pct":-38.2},"session":{"l":4601639,"r":912944,"pct":-80.16},"cost":{"l":3.9024,"r":1.5913,"pct":-59.22,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"file":"videos/dyson-sphere__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/dyson-sphere__no-skill.webp"},"b":{"file":"videos/dyson-sphere__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/dyson-sphere__nano-skills.webp"},"theme":"Space & flight","subject":"Dyson rings and arrays of collector sails around a star","tool":"Three.js","promptTranslated":true},
+{"id":"black-hole-horizon","title":"Black Hole Horizon","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Black Hole Horizon. 0–6 s: a deep-space field of stars slowly warps and bends, and a white-hot, orange-gold arc of accretion disk bursts from the edge of a pitch-black sphere. 6–12 s: flying fast and close along the outer rim of the ring, as streams of scorching plasma and fragments of stardust spiral down toward the event horizon. 12–18 s: sweeping through the double halo, above and below, raised by gravitational lensing, while blazing blue-white relativistic jets shoot from both poles into deep space. 18–24 s: slowly pulling back to hold on a grand, fully symmetrical composition of the black hole's shadow, its double ring and the warped Milky Way. Deep black, blazing orange and white-gold, faint blue jets, with a deep score of low brass and strings.","metrics":{"code":{"l":14424,"r":9390,"pct":-34.9},"session":{"l":3718834,"r":494561,"pct":-86.7},"cost":{"l":3.3126,"r":1.2062,"pct":-63.59,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed.","GPT-6.3 Astra (xhigh): the last 3 frames (1437–1439) are pixel-identical to the frame before them; it is a hold at the end, and the renderer itself outputs the same picture."],"a":{"file":"videos/black-hole-horizon__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/black-hole-horizon__no-skill.webp"},"b":{"file":"videos/black-hole-horizon__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/black-hole-horizon__nano-skills.webp"},"theme":"Space & flight","subject":"A black hole's accretion disk, gravitational lensing and relativistic jets","tool":"Three.js","promptTranslated":true},
+{"id":"clockwork-ocean","title":"Clockwork Ocean","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Clockwork Ocean. 0–6 s: from the dim blue depths of the sea floor, passing among slowly turning giant bronze waterwheels and pipe archways streaming with bubbles. 6–12 s: through a glowing glass dome, a view of the undersea plaza and, moving through it, glowing brass submarines and formations of mechanical manta rays. 12–18 s: the camera enters the giant glowing crystal power core at the centre of the city, where stacked copper rings and the caustics of the current flow over the tower. 18–24 s: rising toward the surface, as sunlight pours down through the waves above and lights the whole sunken golden mechanical Atlantis. Deep-sea teal, warm copper-gold light, with a score of low, humming underwater chime bells.","metrics":{"code":{"l":26456,"r":17544,"pct":-33.69},"session":{"l":4026617,"r":1728897,"pct":-57.06},"cost":{"l":3.9496,"r":2.5211,"pct":-36.17,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"file":"videos/clockwork-ocean__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/clockwork-ocean__no-skill.webp"},"b":{"file":"videos/clockwork-ocean__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/clockwork-ocean__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"A sunken city of brass machinery on the sea floor","tool":"Three.js","promptTranslated":true},
+{"id":"abyssal-bloom-astra","title":"Abyssal Bloom","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"ModernGL + GLSL","prompt":"Project Brief: \"Abyssal Bloom\" — Multi-Act ModernGL/EGL + GLSL Raymarched Bioluminescent Reef Film Build a standalone, deterministic, 100% GPU-rendered multi-act procedural underwater short film in the current working directory using Python ModernGL (headless EGL) + GLSL fragment shaders…","metrics":{"code":{"l":17233,"r":8696,"pct":-49.54},"session":{"l":2175854,"r":390498,"pct":-82.05},"cost":{"l":2.3176,"r":0.9116,"pct":-60.66,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/abyssal-bloom-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/abyssal-bloom-astra__no-skill.webp"},"b":{"file":"videos/abyssal-bloom-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/abyssal-bloom-astra__nano-skills.webp"},"theme":"Nature & landscape","subject":"Deep-sea reef: a sunlit coral canyon, a bloom of glowing jellyfish, an abyssal cathedral","tool":"OpenGL + GLSL"},
+{"id":"abyssal-bloom-fable","title":"Abyssal Bloom","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Project Brief: \"Abyssal Bloom\" — Multi-Act ModernGL/EGL + GLSL Raymarched Bioluminescent Reef Film Build a standalone, deterministic, 100% GPU-rendered multi-act procedural underwater short film in the current working directory using Python ModernGL (headless EGL) + GLSL fragment shaders…","metrics":{"code":{"l":26454,"r":4877,"pct":-81.56},"session":{"l":1181218,"r":632289,"pct":-46.47},"cost":{"l":7.2652,"r":4.9242,"pct":-32.22,"est":{"l":true,"r":false}}},"notes":[],"a":{"file":"videos/abyssal-bloom-fable__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":7.0,"thumb":"thumbs/abyssal-bloom-fable__no-skill.webp"},"b":{"file":"videos/abyssal-bloom-fable__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":7.1,"thumb":"thumbs/abyssal-bloom-fable__nano-skills.webp"},"theme":"Nature & landscape","subject":"Deep-sea reef: a sunlit coral canyon, a bloom of glowing jellyfish, an abyssal cathedral","tool":"OpenGL + GLSL"},
+{"id":"golden-pendulum-hall-astra","title":"Golden Pendulum Hall","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Project Brief: \"Golden Pendulum Hall\" — Three.js + Headless Chromium Procedural Kinetic Sculpture Museum Film Build a standalone, deterministic, 100% procedural 3D architectural & kinetic-art short film in the current working directory using Three.js + Headless Chromium (Playwright WebGL) rendered into an MP4 video with synced procedural…","metrics":{"code":{"l":13336,"r":6733,"pct":-49.51},"session":{"l":2357067,"r":424613,"pct":-81.99},"cost":{"l":2.2374,"r":0.7835,"pct":-64.98,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/golden-pendulum-hall-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/golden-pendulum-hall-astra__no-skill.webp"},"b":{"file":"videos/golden-pendulum-hall-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/golden-pendulum-hall-astra__nano-skills.webp"},"theme":"Architecture & city","subject":"A gallery of golden pendulums that swing into a wave and converge","tool":"Three.js"},
+{"id":"lantern-pavilion-astra","title":"Lantern Pavilion","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Blender 4.3 Cycles","prompt":"Project Brief: \"Lantern Pavilion\" — Multi-Shot Blender 4.3 Cycles Procedural Architectural Short Build a standalone, 100% procedural 3D architectural short film in the current working directory using Blender 4.3.2 (`--background --python`) with Cycles GPU rendering…","metrics":{"code":{"l":11224,"r":6509,"pct":-42.01},"session":{"l":2671565,"r":552689,"pct":-79.31},"cost":{"l":2.865,"r":0.9009,"pct":-68.56,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/lantern-pavilion-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":9.0,"mib":7.1,"thumb":"thumbs/lantern-pavilion-astra__no-skill.webp"},"b":{"file":"videos/lantern-pavilion-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":9.0,"mib":6.5,"thumb":"thumbs/lantern-pavilion-astra__nano-skills.webp"},"theme":"Architecture & city","subject":"A lantern pavilion by the water, from golden hour to dusk","tool":"Blender"},
+{"id":"cyber-harbor-bridge-astra","title":"Cyber Harbor Bridge","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Project Brief: \"Cyber Harbor Bridge\" — Three.js + Headless Chromium Procedural Nocturnal City Film Build a standalone, deterministic, 100% procedural 3D architectural & light-show short film in the current working directory using Three.js + Headless Chromium (Playwright WebGL) rendered into an MP4 video with synced procedural audio…","metrics":{"code":{"l":14890,"r":9114,"pct":-38.79},"session":{"l":2286954,"r":519364,"pct":-77.29},"cost":{"l":2.1446,"r":0.9221,"pct":-57.0,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/cyber-harbor-bridge-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.2,"thumb":"thumbs/cyber-harbor-bridge-astra__no-skill.webp"},"b":{"file":"videos/cyber-harbor-bridge-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/cyber-harbor-bridge-astra__nano-skills.webp"},"theme":"Architecture & city","subject":"A harbor bridge on a rainy night: a run down the deck, a light show, a drone swarm","tool":"Three.js"},
+{"id":"cyber-harbor-bridge-fable","title":"Cyber Harbor Bridge","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"Three.js + WebGL","prompt":"Project Brief: \"Cyber Harbor Bridge\" — Three.js + Headless Chromium Procedural Nocturnal City Film Build a standalone, deterministic, 100% procedural 3D architectural & light-show short film in the current working directory using Three.js + Headless Chromium (Playwright WebGL) rendered into an MP4 video with synced procedural audio…","metrics":{"code":{"l":35769,"r":5865,"pct":-83.6},"session":{"l":4509908,"r":648051,"pct":-85.63},"cost":{"l":11.3347,"r":2.9417,"pct":-74.05,"est":{"l":true,"r":false}}},"notes":[],"a":{"file":"videos/cyber-harbor-bridge-fable__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.2,"thumb":"thumbs/cyber-harbor-bridge-fable__no-skill.webp"},"b":{"file":"videos/cyber-harbor-bridge-fable__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/cyber-harbor-bridge-fable__nano-skills.webp"},"theme":"Architecture & city","subject":"A harbor bridge on a rainy night: a run down the deck, a light show, a drone swarm","tool":"Three.js"},
+{"id":"glass-and-gravity-astra","title":"Glass & Gravity","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Pure C++17 Raytracer","prompt":"Project Brief: \"Glass & Gravity\" — Pure C++17 Native Procedural Raytracer & Audio Synthesis Film Build a standalone, deterministic, 100% procedural C++17 native software-rendered short film in the current working directory (`g++ -O3 -fopenmp`), piping raw RGB frames and synthesized stereo WAV audio directly into `ffmpeg`…","metrics":{"code":{"l":13884,"r":8875,"pct":-36.08},"session":{"l":2003922,"r":414195,"pct":-79.33},"cost":{"l":2.0602,"r":1.05,"pct":-49.03,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/glass-and-gravity-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.3,"thumb":"thumbs/glass-and-gravity-astra__no-skill.webp"},"b":{"file":"videos/glass-and-gravity-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.5,"thumb":"thumbs/glass-and-gravity-astra__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"Three ray-traced scenes: a pendulum of chrome and glass spheres, a glowing lattice vault, a ringed-planet eclipse","tool":"C++"},
+{"id":"three-horizons-astra","title":"Three Horizons","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"ModernGL + GLSL","prompt":"Project Brief: \"Three Horizons\" — Multi-Wonder ModernGL/EGL + GLSL Procedural Landscape Film Build a standalone, deterministic, 100% GPU-rendered multi-wonder procedural landscape short film in the current working directory using Python ModernGL (headless EGL) + GLSL fragment shaders…","metrics":{"code":{"l":12429,"r":8502,"pct":-31.6},"session":{"l":2193883,"r":339022,"pct":-84.55},"cost":{"l":2.2869,"r":0.9922,"pct":-56.61,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/three-horizons-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.4,"thumb":"thumbs/three-horizons-astra__no-skill.webp"},"b":{"file":"videos/three-horizons-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.5,"thumb":"thumbs/three-horizons-astra__nano-skills.webp"},"theme":"Nature & landscape","subject":"Three landscapes: a red-rock canyon at sunset, glacier spires, a moonlit volcanic shore","tool":"OpenGL + GLSL"},
+{"id":"concorde-chasing-the-sun","title":"Concorde Chasing the Sun","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Blender Cycles","prompt":"Concorde Chasing the Sun. Creative request: using Blender 4.x Cycles, make a cinematic 3D CG promotional film titled “Concorde Chasing the Sun”, with a strong 1973 period feel, that faithfully recreates the feat of 30 June 1973, when the Concorde 001 prototype (`F-WTSS`) flew at Mach 2.05 in the stratosphere at 17,000 m, chasing the umbra of a total solar eclipse, and set the record for the longest continuous observation of totality in history: 74 minutes. Put the most work into a high-precision model of Concorde 001, the mechanical feel of the 1970s and the light of the stratosphere, the sense of speed of supersonic flight, cinematic camera work with transitions cut to the beat, and the epic impact of a supersonic airliner in one frame with the corona of the eclipse.…","metrics":{"code":{"l":37048,"r":23479,"pct":-36.63},"session":{"l":41531793,"r":6809355,"pct":-83.6},"cost":{"l":21.8923,"r":5.2004,"pct":-76.25,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/concorde-chasing-the-sun__no-skill.mp4","w":1920,"h":1080,"fps":24.0,"dur":105.0,"mib":25.8,"thumb":"thumbs/concorde-chasing-the-sun__no-skill.webp"},"b":{"file":"videos/concorde-chasing-the-sun__nano-skills.mp4","w":1920,"h":1080,"fps":24.0,"dur":105.0,"mib":22.3,"thumb":"thumbs/concorde-chasing-the-sun__nano-skills.webp"},"theme":"Space & flight","subject":"Concorde 001 chasing the total eclipse of 1973 through the stratosphere","tool":"Blender","promptTranslated":true},
+{"id":"lighthouse-storm","title":"Lighthouse Storm","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Spectacle · Lighthouse in a storm. Domain: procedural simulation of ocean and weather. Direction: a stormy night, with a lighthouse on a cliff. The camera pushes in low from the open sea: huge waves rolling → lightning lighting the whole sea → a wave breaking on the rocks in a burst of spray → the lighthouse beam sweeping through the rain → the storm slowly passing and dawn showing on the horizon. Key points: the sea needs a real wave spectrum (an FFT ocean, for example), foam and spray particles, rain and mist; the beam must show volumetric scattering in the rain and fog; lightning must light the clouds; add synthesized wind, rain, wave and thunder sounds and a low score. The more realistic the picture, the better.","metrics":{"code":{"l":48600,"r":14600,"pct":-70.0},"session":{"l":35140000,"r":17960000,"pct":-48.89},"cost":{"l":36.96,"r":25.27,"pct":-31.63,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/lighthouse-storm__no-skill.mp4","w":1920,"h":1080,"fps":30.0,"dur":66.0,"mib":28.7,"thumb":"thumbs/lighthouse-storm__no-skill.webp"},"b":{"file":"videos/lighthouse-storm__nano-skills.mp4","w":1920,"h":1080,"fps":30.0,"dur":66.0,"mib":28.8,"thumb":"thumbs/lighthouse-storm__nano-skills.webp"},"theme":"Nature & landscape","subject":"A storm night at sea: giant waves, lightning and a lighthouse on the cliff","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"quantum-bloom","title":"Quantum Bloom","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Quantum Bloom. 0–6 s: in a pitch-black void a blazing white-gold point of light suddenly collapses and bursts, opening into layered translucent glass petals and a web of geometric particle filaments. 6–12 s: the camera plunges into the fast-spinning, glowing fractal heart of the flower, where countless luminous spheres flow precisely along golden-spiral orbits and refract iridescence onto one another. 12–18 s: the petals turn into swarms of glowing butterflies and ribbons of light that spiral outward and weave into a huge three-dimensional wreath of nebula. 18–24 s: pull back to a brilliant giant mandala of light, breathing and pulsing as it floats in a deep-blue cosmos. Deep indigo, pearl white, cyan-gold neon, with an ethereal score of synthesized arpeggios and strings.","metrics":{"code":{"l":25139,"r":13828,"pct":-44.99},"session":{"l":6713248,"r":1187875,"pct":-82.31},"cost":{"l":5.3161,"r":2.0178,"pct":-62.04,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed.","GPT-6.3 Astra (xhigh): the brief contraction around 1.4 s dips nearly to black before the burst; brightness changes continuously across the surrounding frames."],"a":{"file":"videos/quantum-bloom__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/quantum-bloom__no-skill.webp"},"b":{"file":"videos/quantum-bloom__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.2,"thumb":"thumbs/quantum-bloom__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"A flower of light that bursts in the void and settles into a mandala","tool":"Three.js","promptTranslated":true},
+{"id":"frozen-colossus","title":"Frozen Colossus","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Frozen Colossus. 0–6 s: gliding close along a deep-blue ice crevasse in a blizzard, as a huge rune-carved bronze hand and pauldron, half-buried in ancient ice, come into view. 6–12 s: the camera climbs straight up a hundred-metre ice cliff, the gale whipping up snow mist, while the face of the ancient stone-and-bronze colossus and the faint blue energy core in its chest light up one after the other behind the ice. 12–18 s: circling the head of the colossus, as cracks in the ice shell burst with cold ice-blue light and shards of ice slowly leave gravity and float in the air. 18–24 s: pull back to a panorama of the ice field, the towering colossus standing among endless snow peaks and canyons under the pale violet light of the polar night. Ice blue, cold silver, dark bronze, with a score of low horns, wind and snow.","metrics":{"code":{"l":25810,"r":16118,"pct":-37.55},"session":{"l":5461735,"r":1094330,"pct":-79.96},"cost":{"l":4.6534,"r":1.895,"pct":-59.28,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"file":"videos/frozen-colossus__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/frozen-colossus__no-skill.webp"},"b":{"file":"videos/frozen-colossus__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/frozen-colossus__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"A bronze colossus half-buried in the ice in a blizzard","tool":"Three.js","promptTranslated":true}
+]}</script>
+<script>
+'use strict';
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const CASES = DATA.cases;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const int = n => Math.round(n).toLocaleString('en-US');
+const compact = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : int(n);
+const usd = n => '$' + n.toFixed(2);
+const pct = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1) + '%';
+const secs = n => (Math.round(n * 10) / 10) + ' s';
+function timecode(t) {
+  t = Math.round(Math.max(0, t) * 10) / 10;
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+}
+// The two runs of a comparison: the model alone is named by the model, the other is "+ nano-skills" (the model's
+// name is not repeated: the full name was too long).
+const arms = c => ({ a: c.modelLabel, b: '+ nano-skills' });
+const MODEL = { astra: 'GPT-6.3 Astra (xhigh)', fable: 'Claude Fable 5.2 (xhigh)' };   // one way to write each model, everywhere on the page
+const ICON = {
+  play: '<svg viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M5 2.8v12.4L15.2 9z"/></svg>',
+  pause: '<svg viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 3h3.6v12H4zm6.4 0H14v12h-3.6z"/></svg>'
+};
+
+/* ---------- player: two videos, one clock ---------- */
+const vids = { a: $('#vid-a'), b: $('#vid-b') };
+const panes = { a: $('#pane-a'), b: $('#pane-b') };
+const screens = $('#screens'), viewer = $('#viewer');
+const ui = { play: $('#play'), now: $('#now'), total: $('#total'), seek: $('#seek'), tick: $('#tick'), fs: $('#fs') };
+const P = { playing: false, loop: true, audio: 'off', rate: 1, sides: [], master: null, total: 0, lastFix: 0, lastDrive: 0 };
+let current = null;
+const sideOf = k => P.sides.find(s => s.k === k);
+
+function setSources(side) {
+  const v = side.v, s = side.s;
+  v.pause();
+  v.replaceChildren();
+  v.removeAttribute('src');
+  if (s) {
+    const el = document.createElement('source');
+    el.src = s.file;
+    el.type = 'video/mp4';
+    el.addEventListener('error', () => {
+      side.failed = true;
+      panes[side.k].classList.add('failed');
+      retime();
+      drive();
+    });
+    v.append(el);
+  }
+  v.load();
+}
+
+// The longest arm that loads is the clock: the timeline runs to its end.
+function retime() {
+  const alive = P.sides.filter(s => !s.failed);
+  P.master = alive.reduce((m, s) => !m || s.dur > m.dur ? s : m, null);
+  P.total = P.master ? P.master.dur : 0;
+  ui.seek.max = P.total.toFixed(3);
+  ui.total.textContent = timecode(P.total);
+  const short = alive.find(s => s !== P.master && P.total - s.dur > 0.2);
+  ui.tick.hidden = !short;
+  if (short) {
+    ui.tick.style.left = `calc(7px + (100% - 14px) * ${(short.dur / P.total).toFixed(5)})`;
+    ui.tick.style.background = short.k === 'a' ? 'var(--ink-2)' : 'var(--green)';
+    ui.tick.title = `${arms(current)[short.k]} ends at ${secs(short.dur)}`;
+    $('.done', panes[short.k]).textContent = `Finished (${secs(short.dur)})`;
+  }
+}
+
+const now = () => P.master ? Math.min(P.master.v.currentTime, P.total) : 0;
+
+// Brings both videos to what the shared state asks for. An arm that is still
+// loading holds the other one, so the two never run apart.
+function drive() {
+  const t = now();
+  let hold = false;
+  for (const s of P.sides) {
+    s.over = s.v.ended || t >= s.dur - 0.04;
+    s.wait = !s.over && !s.failed && s.v.readyState < 3;
+    if (s.wait) hold = true;
+  }
+  const allOver = !P.master || P.master.over;
+  for (const s of P.sides) {
+    panes[s.k].classList.toggle('is-waiting', P.playing && s.wait);
+    panes[s.k].classList.toggle('is-done', s.over && !allOver && !s.failed);
+    if (!P.playing) continue;
+    if (s.over || s.failed || (hold && !s.wait)) { if (!s.v.paused) s.v.pause(); }
+    else if (s.v.paused) s.v.play().catch(() => {});
+  }
+}
+
+function seek(t) {
+  if (!P.master) return;
+  t = Math.min(Math.max(t, 0), P.total);
+  screens.classList.add('started');
+  for (const s of P.sides) {
+    if (s.failed) continue;
+    try { s.v.currentTime = Math.min(t, Math.max(0, s.dur - 0.001)); } catch (e) { /* not seekable yet */ }
+  }
+  drive();
+  renderTime(true);
+}
+function play() {
+  if (!P.master) return;
+  if (now() >= P.total - 0.05) seek(0);
+  P.playing = true;
+  screens.classList.add('started');
+  drive();
+  renderPlay();
+}
+function pause() {
+  P.playing = false;
+  for (const s of P.sides) s.v.pause();
+  drive();
+  renderPlay();
+}
+const toggle = () => P.playing ? pause() : play();
+
+function renderPlay() {
+  ui.play.innerHTML = P.playing ? ICON.pause : ICON.play;
+  ui.play.setAttribute('aria-label', P.playing ? 'Pause' : 'Play');
+}
+let shownTime = '';
+function renderTime(force) {
+  const t = now(), text = timecode(t);
+  if (!force && text === shownTime) return;
+  shownTime = text;
+  ui.now.textContent = text;
+  ui.seek.value = t;
+  ui.seek.style.setProperty('--p', (P.total ? t / P.total * 100 : 0).toFixed(2) + '%');
+}
+
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!current) return;
+  renderTime(false);
+  if (!P.playing || !P.master) return;
+  const t = now();
+  if (P.master.v.ended || t >= P.total - 0.04) {
+    if (P.loop) seek(0); else pause();
+    return;
+  }
+  if (ts - P.lastDrive > 250) { P.lastDrive = ts; drive(); }
+  if (ts - P.lastFix > 700) {
+    for (const s of P.sides) {
+      if (s === P.master || s.over || s.wait || s.failed || s.v.paused || s.v.seeking) continue;
+      if (Math.abs(s.v.currentTime - t) > 0.09) { s.v.currentTime = Math.min(t, s.dur - 0.001); P.lastFix = ts; }
+    }
+  }
+}
+
+for (const k of ['a', 'b']) {
+  const v = vids[k];
+  v.addEventListener('loadedmetadata', () => {
+    const side = sideOf(k);
+    v.playbackRate = P.rate;
+    if (!side) return;
+    if (Number.isFinite(v.duration) && v.duration > 0) side.dur = v.duration;
+    applyAudio();
+    side.vw = v.videoWidth;
+    side.vh = v.videoHeight;
+    retime();
+    renderSpecs();
+    drive();
+  });
+  for (const ev of ['waiting', 'canplay', 'canplaythrough', 'playing', 'seeked', 'ended']) v.addEventListener(ev, drive);
+}
+
+function applyAudio() {
+  for (const k of ['a', 'b']) {
+    const tag = $('.tag', panes[k]), on = P.audio === k;
+    tag.disabled = false;
+    vids[k].muted = !on;
+    tag.setAttribute('aria-pressed', String(on));
+    tag.title = on ? 'Mute' : 'Play this video’s sound';
+  }
+}
+function fullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (viewer.requestFullscreen) viewer.requestFullscreen().catch(() => {});
+}
+
+function loadCase(c) {
+  current = c;
+  P.playing = false;
+  P.sides = [];
+  screens.classList.remove('started');
+  for (const k of ['a', 'b']) {
+    const s = c[k], pane = panes[k];
+    pane.className = `pane pane-${k}` + (s ? '' : ' empty');
+    $('.poster', pane).style.backgroundImage = s ? `url("${s.thumb}")` : '';
+    const side = { k, v: vids[k], s, dur: s ? s.dur : 0, failed: false, vw: 0, vh: 0, over: false, wait: false };
+    setSources(side);
+    if (s) P.sides.push(side);
+  }
+  retime();
+  const names = arms(c);
+  for (const k of ['a', 'b']) {
+    $('.tag span', panes[k]).textContent = names[k];
+    vids[k].setAttribute('aria-label', `Video: ${k === 'a' ? c.modelLabel : c.modelLabel + ' + nano-skills'}`);
+  }
+  applyAudio();
+  for (const k of ['a', 'b']) vids[k].defaultPlaybackRate = vids[k].playbackRate = P.rate;
+  renderPlay();
+  renderTime(true);
+}
+
+/* ---------- what is shown around the player ---------- */
+const byId = id => CASES.find(c => c.id === id);
+
+function renderSpecs() {
+  const c = current;
+  $('#specs').innerHTML = ['a', 'b'].map(k => {
+    const s = c[k], side = sideOf(k), name = arms(c)[k];
+    let text;
+    if (!s) text = 'No video';
+    else {
+      const parts = [`${side && side.vw || s.w}×${side && side.vh || s.h}`, `${s.fps} fps`, secs(side ? side.dur : s.dur)];
+      text = parts.join(' · ');
+    }
+    return `<div class="spec${k === 'b' ? ' nano' : ''}"><b>${esc(name)}</b><span>${esc(text)}</span></div>`;
+  }).join('');
+}
+
+// One measure: the change as a big figure, then the two runs as bars on one scale. A star marks an estimate.
+function tile(label, m, fmt, names, star = {}, note = '') {
+  const top = Math.max(m.l, m.r) || 1, width = v => (v / top * 100).toFixed(1);
+  const line = (cls, name, v, est) => `<div class="line${cls}"><span class="k">${esc(name)}</span><b>${fmt(v)}${est ? '*' : ''}</b><span class="track" aria-hidden="true"><i style="width:${width(v)}%"></i></span></div>`;
+  if (star.l || star.r) note = '* estimated cost';
+  return `<div class="tile"><div class="big${m.pct > 0 ? ' up' : ''}"><b class="display">${pct(m.pct).slice(0, -1)}<small>%</small></b><span class="m">${label}</span></div>
+    <div class="cmp">${line('', names.a, m.l, star.l)}${line(' nano', names.b, m.r, star.r)}</div>
+    ${note ? `<p class="note">${esc(note)}</p>` : ''}</div>`;
+}
+function renderStage() {
+  const c = current, i = CASES.indexOf(c);
+  $('#eyebrow').textContent = [c.theme, `${i + 1} of ${CASES.length}`].join(' · ');
+  $('#title').textContent = c.title;
+  $('#chips').innerHTML =
+    `<span>Model <b>${esc(c.modelLabel)}</b></span><span>Engine <b>${esc(c.engine)}</b></span>`;
+  const notes = c.notes || [];
+  $('#notes-box').hidden = !notes.length;
+  $('#notes').innerHTML = notes.map(n => `<li>${esc(n)}</li>`).join('');
+  const m = c.metrics, names = arms(c);
+  $('#tiles').innerHTML = tile('code size in tokens', m.code, int, names) + tile('session tokens', m.session, compact, names, {}, m.session.note) + tile('cost in USD', m.cost, usd, names, m.cost.est);
+  $('#more-label').textContent = notes.length ? 'Brief and notes' : 'Brief';
+  $('#prompt-h').textContent = c.promptTranslated ? 'Brief excerpt (translated from Chinese)' : 'Brief excerpt';
+  $('#prompt').textContent = c.prompt;
+  renderSpecs();
+  for (const el of $$('.list .row')) el.setAttribute('aria-current', String(el.dataset.id === c.id));
+  document.title = `${c.title} · Code to Video, but Nano`;
+}
+
+const glide = el => el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+function select(c, opts = {}) {
+  const wasPlaying = P.playing;
+  loadCase(c);
+  renderStage();
+  try { history.replaceState(null, '', '#' + c.id); } catch (e) { /* some hosts refuse */ }
+  if (opts.play ?? wasPlaying) play();
+  if (opts.scroll) glide($('#stage'));
+}
+function step(d) {
+  select(CASES[(CASES.indexOf(current) + d + CASES.length) % CASES.length]);
+}
+
+const count = n => `${n} ${n === 1 ? 'comparison' : 'comparisons'}`;
+const mean = values => values.reduce((sum, x) => sum + x, 0) / values.length;
+const MEASURES = [['code', 'Code size'], ['session', 'Session tokens'], ['cost', 'Cost (USD)']];
+
+/* ---------- list ---------- */
+const L = { group: 'theme', sort: '', dir: 1 };
+// id, label, the group a comparison falls in, the order of the groups (else: as they come in the data)
+const GROUPS = [
+  ['theme', 'Theme', c => c.theme, DATA.meta.themes],
+  ['tool', 'Tool', c => c.tool, DATA.meta.tools],
+  ['model', 'Model', c => MODEL[c.model]],
+  ['none', 'None'],
+];
+// id, label, sort key, direction of the first click (1: smallest first, so the largest cut leads)
+const COLS = [
+  ['title', 'Comparison', c => c.title.toLowerCase(), 1],
+  ['theme', 'Theme'],
+  ['tool', 'Tool'],
+  ['code', 'Code size', c => c.metrics.code.pct, 1],
+  ['session', 'Session tokens', c => c.metrics.session.pct, 1],
+  ['cost', 'Cost (USD)', c => c.metrics.cost.pct, 1],
+];
+// how much of the model's own figure the model + nano-skills still used, in percent
+const kept = m => Math.min(100, Math.max(0, m.l ? m.r / m.l * 100 : 100));
+function meterCell(label, m, fmt, note, why, star = {}) {
+  return `<td class="num" data-label="${label.split(' ')[0]}"><span class="fig${m.pct > 0 ? ' up' : ''}">${m.pct > 0 ? '▲ ' : ''}${pct(m.pct)}</span>
+    <span class="meter" aria-hidden="true"><i style="width:${kept(m).toFixed(1)}%"></i>${kept(m) < 100 ? '<i class="cut"></i>' : ''}</span>
+    <span class="pair">${fmt(m.l)}${star.l ? '*' : ''} → ${fmt(m.r)}${star.r ? '*' : ''}${note ? `<span class="est"${why ? ` title="${esc(why)}"` : ''}>${note}</span>` : ''}</span></td>`;
+}
+function row(c) {
+  const m = c.metrics;
+  return `<tr class="row" data-id="${c.id}" aria-current="${c === current}">
+    <th scope="row"><span class="name"><img loading="lazy" alt="" src="${esc(c.b.thumb)}"><span><button class="open" type="button">${esc(c.title)}</button>
+      <span class="sub">${esc(c.modelLabel)}</span></span></span></th>
+    <td class="what">${L.group === 'theme' ? esc(c.subject) : `${esc(c.theme)}<span class="sub">${esc(c.subject)}</span>`}</td>
+    <td class="tool">${L.group === 'tool' ? esc(c.engine) : esc(c.tool) + (c.engine !== c.tool ? `<span class="sub">${esc(c.engine)}</span>` : '')}</td>
+    ${meterCell('Code size', m.code, int)}${meterCell('Session tokens', m.session, compact, m.session.note && 'see note', m.session.note)}${meterCell('Cost (USD)', m.cost, usd, '', '', m.cost.est)}</tr>`;
+}
+function renderList() {
+  const g = GROUPS.find(x => x[0] === L.group), col = COLS.find(x => x[0] === L.sort);
+  const sorted = col ? [...CASES].sort((x, y) => { const a = col[2](x), b = col[2](y); return (a < b ? -1 : a > b ? 1 : 0) * L.dir; }) : CASES;
+  $('#l-head').innerHTML = COLS.map(([id, label, key]) => {
+    if (!key) return `<th scope="col" class="c-${id}">${label}</th>`;
+    const on = L.sort === id;
+    return `<th scope="col" class="c-${id}" aria-sort="${on ? (L.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${id}" title="Sort by this column">${label}<span class="arrow" aria-hidden="true">${on ? (L.dir > 0 ? '↑' : '↓') : ''}</span></button></th>`;
+  }).join('');
+  const summary = (name, rows) => `<tr class="grp"><th colspan="3" scope="rowgroup">${esc(name)}<small>${count(rows.length)}</small></th>` +
+    MEASURES.map(([k, label]) => {
+      const v = mean(rows.map(c => c.metrics[k].pct));
+      return `<td class="num" data-label="${label.split(' ')[0]}"><span class="med">Mean <b${v > 0 ? ' class="up"' : ''}>${pct(v)}</b></span></td>`;
+    }).join('') + '</tr>';
+  let html = '';
+  if (!g[2]) html = sorted.map(row).join('');
+  else for (const name of g[3] || [...new Set(CASES.map(g[2]))]) {
+    const rows = sorted.filter(c => g[2](c) === name);
+    if (rows.length) html += summary(name, rows) + rows.map(row).join('');
+  }
+  $('#l-body').innerHTML = html;
+  $('#l-group').innerHTML = GROUPS.map(([id, label]) => `<button type="button" data-v="${id}" aria-pressed="${L.group === id}">${label}</button>`).join('');
+  $('#l-count').textContent = count(CASES.length);
+  $('#l-briefs').textContent = new Set(CASES.map(c => c.title)).size;
+}
+
+/* ---------- wiring ---------- */
+$('#l-group').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { L.group = b.dataset.v; renderList(); } });
+$('#l-head').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const col = COLS.find(x => x[0] === b.dataset.sort);
+  if (L.sort !== col[0]) { L.sort = col[0]; L.dir = col[3]; }
+  else if (L.dir === col[3]) L.dir = -col[3];
+  else L.sort = '';
+  renderList();
+  $(`#l-head [data-sort="${col[0]}"]`).focus();
+});
+$('#l-body').addEventListener('click', e => { const tr = e.target.closest('tr.row'); if (tr) select(byId(tr.dataset.id), { play: true, scroll: true }); });
+ui.play.addEventListener('click', toggle);
+screens.addEventListener('click', e => {
+  const tag = e.target.closest('.tag');
+  if (!tag) return toggle();
+  if (tag.disabled) return;
+  P.audio = P.audio === tag.dataset.audio ? 'off' : tag.dataset.audio;
+  applyAudio();
+});
+ui.seek.addEventListener('input', () => seek(+ui.seek.value));
+ui.fs.addEventListener('click', fullscreen);
+document.addEventListener('fullscreenchange', () => { ui.fs.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; });
+$('#prev').addEventListener('click', () => step(-1));
+$('#next').addEventListener('click', () => step(1));
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const el = e.target;
+  if (el.matches('select, textarea, input:not([type=range])')) return;
+  if (e.key === ' ' && el.closest('button, a')) return;
+  if (el.matches('input[type=range]') && e.key.startsWith('Arrow')) return;
+  const fps = current ? Math.max(current.a ? current.a.fps : 0, current.b.fps) : 24;
+  switch (e.key) {
+    case ' ': case 'k': e.preventDefault(); toggle(); break;
+    case 'ArrowLeft': e.preventDefault(); seek(now() - 2); break;
+    case 'ArrowRight': e.preventDefault(); seek(now() + 2); break;
+    case ',': pause(); seek(now() - 1 / fps); break;
+    case '.': pause(); seek(now() + 1 / fps); break;
+    case '[': step(-1); break;
+    case ']': step(1); break;
+    case 'f': case 'F': fullscreen(); break;
+  }
+});
+window.addEventListener('hashchange', () => { const c = byId(location.hash.slice(1)); if (c && c !== current) select(c); });
+
+$('#h-count').textContent = count(CASES.length);
+$('#effect').innerHTML = MEASURES.map(([k, label]) => {
+  const v = mean(CASES.map(c => c.metrics[k].pct));
+  return `<div class="big${v > 0 ? ' up' : ''}"><b class="display">${pct(v).slice(0, -1)}<small>%</small></b><span class="m">${label.toLowerCase().replace(' (usd)', '')}</span></div>`;
+}).join('');
+renderList();
+select(byId(location.hash.slice(1)) || CASES[0]);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
