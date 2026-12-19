@@ -9,7 +9,8 @@
 <link rel="icon" href="data:,">
 <style>
 /* Type: Nanolize typography tokens and self-hosted variable fonts in fonts/ (SIL Open Font License 1.1; see fonts/README.txt).
-   Nothing is loaded from another host. */
+   The page's own files come from its own host. Only the videos come from another one, YouTube, and only once the
+   visitor asks for one. */
 @font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/source-serif-4-latin-opsz-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/source-serif-4-latin-ext-opsz-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Source Serif 4";font-style:italic;font-weight:200 900;font-display:swap;src:url(fonts/source-serif-4-latin-opsz-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -119,9 +120,13 @@ button{cursor:pointer}
 .viewer{border:1px solid var(--line);border-radius:24px;background:var(--card);overflow:hidden}
 .screens{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#000;cursor:pointer}
 .pane{position:relative;aspect-ratio:16/9;overflow:hidden;background:#020203}
-.pane video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;display:block}
+/* YouTube's player, once the visitor has asked for the video: laid out larger than the pane and scaled down to it
+   by the script, so that only its picture shows. It takes no pointer: the page's transport drives it. */
+.pane .yt{position:absolute;inset:0;pointer-events:none}
+.pane iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
 .poster{position:absolute;inset:0;z-index:1;background:center/cover no-repeat}
 .screens.started .poster{display:none}
+.screens.started .pane.is-ended .poster{display:block}      /* a video that ran to its end: its still, not YouTube's wall of other videos */
 /* A picture's name tag is also its sound switch: the speaker in it is crossed out while that video is muted. */
 .tag,.done{position:absolute;z-index:4;padding:5px 11px;border-radius:999px;background:rgba(5,6,7,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:var(--mono);font-size:var(--text-2);line-height:1.2;letter-spacing:var(--tracking-small);white-space:nowrap}
 .tag{top:12px;left:12px;display:inline-flex;align-items:center;gap:7px;max-width:calc(100% - 24px);border:0;color:var(--ink);transition:background .2s}
@@ -137,7 +142,8 @@ button{cursor:pointer}
 .msg{position:absolute;inset:0;z-index:2;display:none;place-content:center;justify-items:center;gap:6px;padding:20px;text-align:center;color:var(--ink-3);font-size:var(--text-4);background:#07080A}
 .msg b{color:var(--ink);font-weight:var(--w-medium);font-size:var(--text-6)}
 .pane.empty .msg.none,.pane.failed .msg.fail{display:grid}
-.pane.empty video,.pane.failed video,.pane.empty .poster,.pane.failed .poster{display:none}
+.msg a{pointer-events:auto;color:var(--ink-2)}
+.pane.empty .yt,.pane.failed .yt,.pane.empty .poster,.pane.failed .poster{display:none}
 .spin{position:absolute;top:14px;right:14px;z-index:4;display:none;width:18px;height:18px;border:2px solid rgba(var(--hi),.2);border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite}
 .pane.is-waiting .spin{display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -164,6 +170,7 @@ button{cursor:pointer}
 .spec{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;font-family:var(--mono);font-size:var(--text-2);line-height:var(--leading-label);letter-spacing:var(--tracking-small);font-variant-numeric:tabular-nums;color:var(--ink-3)}
 .spec b{font-weight:var(--w-regular);color:var(--ink-2)}
 .spec.nano b{color:var(--green)}
+.spec .links{display:flex;flex-basis:100%;gap:14px}      /* the run's links: a line of their own under its readout */
 .spec .source-link{display:inline-flex;align-items:center;gap:.3em;min-height:24px;color:var(--ink-2);white-space:nowrap}
 
 /* The figures: for each measure the change as a big serif figure, then the two runs as hairline bars on one scale. */
@@ -319,19 +326,19 @@ button{cursor:pointer}
     <div class="viewer" id="viewer">
       <div class="screens" id="screens">
         <div class="pane pane-a" id="pane-a">
-          <video id="vid-a" muted playsinline preload="metadata"></video>
+          <div class="yt" aria-hidden="true"></div>
           <div class="poster"></div>
           <button class="tag" type="button" data-audio="a" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z"/><path class="on" d="M10.4 5.6a3.4 3.4 0 0 1 0 4.8M12.2 3.8a6 6 0 0 1 0 8.4"/><path class="off" d="m10.6 6.2 3.6 3.6m0-3.6-3.6 3.6"/></svg><span></span></button>
           <div class="msg none"><b>No video</b><span>This run rendered no valid video</span></div>
-          <div class="msg fail"><b>This video cannot be opened</b><span>This video failed to load</span></div>
+          <div class="msg fail"><b>This video cannot be played here</b><a target="_blank" rel="noopener noreferrer">Watch it on YouTube <span aria-hidden="true">↗</span></a></div>
           <span class="done"></span><span class="spin" aria-hidden="true"></span>
         </div>
         <div class="pane pane-b" id="pane-b">
-          <video id="vid-b" muted playsinline preload="metadata"></video>
+          <div class="yt" aria-hidden="true"></div>
           <div class="poster"></div>
           <button class="tag" type="button" data-audio="b" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6.2h2.3L8 3.5v9L4.8 9.8H2.5z"/><path class="on" d="M10.4 5.6a3.4 3.4 0 0 1 0 4.8M12.2 3.8a6 6 0 0 1 0 8.4"/><path class="off" d="m10.6 6.2 3.6 3.6m0-3.6-3.6 3.6"/></svg><span></span></button>
           <div class="msg none"><b>No video</b><span>This run rendered no valid video</span></div>
-          <div class="msg fail"><b>This video cannot be opened</b><span>This video failed to load</span></div>
+          <div class="msg fail"><b>This video cannot be played here</b><a target="_blank" rel="noopener noreferrer">Watch it on YouTube <span aria-hidden="true">↗</span></a></div>
           <span class="done"></span><span class="spin" aria-hidden="true"></span>
         </div>
       </div>
@@ -343,8 +350,8 @@ button{cursor:pointer}
       </div>
     </div>
       <div class="specs" id="specs">
-        <div class="spec" id="spec-a"><b></b><span class="readout"></span><a class="source-link" target="_blank" rel="noopener noreferrer" hidden>Source code <span aria-hidden="true">↗</span></a></div>
-        <div class="spec nano" id="spec-b"><b></b><span class="readout"></span><a class="source-link" target="_blank" rel="noopener noreferrer" hidden>Source code <span aria-hidden="true">↗</span></a></div>
+        <div class="spec" id="spec-a"><b></b><span class="readout"></span><span class="links"><a class="source-link code" target="_blank" rel="noopener noreferrer" hidden>Source code <span aria-hidden="true">↗</span></a><a class="source-link tube" target="_blank" rel="noopener noreferrer" hidden>YouTube <span aria-hidden="true">↗</span></a></span></div>
+        <div class="spec nano" id="spec-b"><b></b><span class="readout"></span><span class="links"><a class="source-link code" target="_blank" rel="noopener noreferrer" hidden>Source code <span aria-hidden="true">↗</span></a><a class="source-link tube" target="_blank" rel="noopener noreferrer" hidden>YouTube <span aria-hidden="true">↗</span></a></span></div>
       </div>
     </div>
     <div class="wrap">
@@ -385,37 +392,37 @@ button{cursor:pointer}
 
 <footer class="foot">
   <div class="wrap">
-    <p>All comparisons pair a model run alone against the same model with nano-skills on the same brief. Videos are encoded for web playback; reported code size, session tokens and cost reflect the original runs.</p>
+    <p>All comparisons pair a model run alone against the same model with nano-skills on the same brief. The videos play from YouTube, at the quality your connection and screen allow; reported code size, session tokens and cost reflect the original runs.</p>
     <p>Code size is a run's codebase converted to tokens. Themes group the briefs for browsing.</p>
-    <p><a href="https://github.com/nanolize/code2video-nano">Browse all project source code on GitHub</a></p>
+    <p><a href="https://github.com/nanolize/code2video-nano">Browse all project source code on GitHub</a> · <a href="https://www.youtube.com/playlist?list=PLF6Fa_qffrYM">Watch all videos on YouTube</a></p>
   </div>
 </footer>
 
 <script id="data" type="application/json">{"meta":{"themes":["Nature & landscape","Architecture & city","Machines & mechs","Space & flight","Abstract & fantasy"],"tools":["Blender","C++","Three.js","OpenGL + GLSL"]},
 "cases":[
-{"id":"wandering-earth-elevator","sourceDir":"wandering-earth-elevator","title":"Wandering Earth Elevator","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Blender Cycles","prompt":"From the Equator to Orbit. Using Blender, recreate the space elevator of The Wandering Earth II at photorealistic quality as a 60-second, 4K, cinematic continuous shot: start at the ground base, follow the elevator as it climbs at high speed through the clouds and the atmosphere, and arrive in space looking down on the whole Earth. Study the film's design and real aerospace engineering sources in depth, and make full use of sub-agents to keep refining the mechanical structure, the detail of the environment, the sense of scale, the lighting and the camera movement, until the result is as close as possible to the visual standard of a top science-fiction film.","metrics":{"code":{"l":52823,"r":22440,"pct":-57.52},"session":{"l":21955009,"r":4656954,"pct":-78.79},"cost":{"l":12.2052,"r":3.7444,"pct":-69.32,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/wandering-earth-elevator__no-skill.mp4","w":1920,"h":1080,"fps":24.0,"dur":45.0,"mib":27.1,"thumb":"thumbs/wandering-earth-elevator__no-skill.webp"},"b":{"file":"videos/wandering-earth-elevator__nano-skills.mp4","w":1920,"h":1080,"fps":24.0,"dur":45.0,"mib":31.6,"thumb":"thumbs/wandering-earth-elevator__nano-skills.webp"},"theme":"Space & flight","subject":"The space elevator of The Wandering Earth II, from the equatorial base to orbit","tool":"Blender","promptTranslated":true},
-{"id":"alpine-river-flyover","sourceDir":"alpine-river-flyover","title":"Alpine River Flyover","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"ModernGL + GLSL","prompt":"Brief · Procedural nature / cinematic landscape (2K60 version). Domain: procedurally generated natural scenery (like the aerial shots of a landscape documentary). Direction: fully procedural terrain — mountains, canyons, rivers or sea, clouds, fog, vegetation — with the camera skimming low over it as the light changes from sunrise to dusk (or from day to a starry sky). You may raymarch the terrain (Shadertoy style) or model and render it procedurally with Blender Python scripts. Key points: it should look like real aerial footage — volumetric clouds, atmospheric scattering, reflections on water, distance fog, with good transitions between several different scenes; add a synthesized natural ambience (wind and water synthesized from noise) and a soft score. Output spec: 2560×1440 at 60 fps (2K60), 55–75 seconds long, at high quality (enough samples, stable over time, no flicker).","metrics":{"code":{"l":85700,"r":9979,"pct":-88.4},"session":{"l":37660000,"r":9820000,"pct":-73.92},"cost":{"l":20.87,"r":6.53,"pct":-68.71,"est":{"l":true,"r":true}}},"notes":["This brief was part of the development set used while designing nano-skills, so its figures may be optimistic.","Both runs passed review against the brief and play normally, though their duration (about 60 s, matching the brief) differed from a stricter automated length check."],"a":{"file":"videos/alpine-river-flyover__no-skill.mp4","w":1920,"h":1080,"fps":60.0,"dur":60.0,"mib":25.8,"thumb":"thumbs/alpine-river-flyover__no-skill.webp"},"b":{"file":"videos/alpine-river-flyover__nano-skills.mp4","w":1920,"h":1080,"fps":60.0,"dur":60.0,"mib":25.1,"thumb":"thumbs/alpine-river-flyover__nano-skills.webp"},"theme":"Nature & landscape","subject":"A low aerial flight over procedural terrain while the light changes through the day","tool":"OpenGL + GLSL","promptTranslated":true},
-{"id":"slow-light-in-a-rainy-alley","sourceDir":"slow-light-in-a-rainy-alley","title":"Slow Light in a Rainy Alley","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js WebGL","prompt":"Create a single self-contained HTML file using three.js that renders a physically exact \"what if\" film: a quiet old-town street at night in a world where light travels at only 5 metres per second. Someone switches on a lamp, and we watch the light itself crawl through the scene. The light is the hero, and it must be correct…","metrics":{"code":{"l":31467,"r":18301,"pct":-41.84},"session":{"l":7463052,"r":2633958,"pct":-64.71},"cost":{"l":5.8474,"r":2.9298,"pct":-49.9,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/slow-light-in-a-rainy-alley__no-skill.mp4","w":1920,"h":1080,"fps":24.0,"dur":45.0,"mib":31.4,"thumb":"thumbs/slow-light-in-a-rainy-alley__no-skill.webp"},"b":{"file":"videos/slow-light-in-a-rainy-alley__nano-skills.mp4","w":1920,"h":1080,"fps":24.0,"dur":45.0,"mib":34.2,"thumb":"thumbs/slow-light-in-a-rainy-alley__nano-skills.webp"},"theme":"Architecture & city","subject":"An old street at night where light travels at 5 m/s, so the lamplight is seen spreading","tool":"Three.js"},
-{"id":"neon-city","sourceDir":"neon-city","title":"Neon City","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Spectacle · Neon city on a rainy night. Domain: a cyberpunk city (an original city, not any real one). Direction: on a rainy night the camera follows a flying car through a procedurally generated city of super-tall towers: a dive from above the clouds → weaving through canyons of buildings → skimming past neon signs and holographic adverts → flying low over flooded streets (the ground reflects the neon) → climbing out through the clouds to see the moon. Key points: thousands of buildings and windows generated by code; reflections on wet ground, streaks of rain, glow and volumetric light in the fog; the text and graphics on the signs also generated by code; a synthesized synthwave score, with an engine sound that follows the speed.","metrics":{"code":{"l":65500,"r":17000,"pct":-74.0},"session":{"l":14760000,"r":14620000,"pct":-0.95},"cost":{"l":28.24,"r":23.87,"pct":-15.47,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/neon-city__no-skill.mp4","w":1920,"h":1080,"fps":30.0,"dur":67.2,"mib":29.2,"thumb":"thumbs/neon-city__no-skill.webp"},"b":{"file":"videos/neon-city__nano-skills.mp4","w":1920,"h":1080,"fps":60.0,"dur":66.0,"mib":28.9,"thumb":"thumbs/neon-city__nano-skills.webp"},"theme":"Architecture & city","subject":"A flying car crosses a cyberpunk city on a rainy night","tool":"OpenGL + GLSL","promptTranslated":true},
-{"id":"samurai-storm","sourceDir":"samurai-storm","title":"Samurai Storm","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Samurai Storm. 0–6 s: in a night of pouring rain, skimming close to blue-grey tiled, upturned eaves and past black-lacquered wooden railings, through a sky full of racing cherry petals. 6–12 s: a huge blue-white forked bolt of lightning lights up the whole seven-storey castle keep and the cliffs and waterfalls around it, the raindrops flashing silver for an instant. 12–18 s: the camera circles and dives at speed along the stone walls that ring the mountain and along rows of burning vermilion torches, with sparks, rain and petals mingling in the gale. 18–24 s: pull back to the cloud-wrapped summit, looking down on the fortress on its lone peak, ablaze with lights and wreathed in lightning. Ink black, scarlet torches, cold cyan lightning, with a score of taiko, shakuhachi and shamisen.","metrics":{"code":{"l":25109,"r":17420,"pct":-30.62},"session":{"l":3675476,"r":1565655,"pct":-57.4},"cost":{"l":3.577,"r":2.3743,"pct":-33.62,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"file":"videos/samurai-storm__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/samurai-storm__no-skill.webp"},"b":{"file":"videos/samurai-storm__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/samurai-storm__nano-skills.webp"},"theme":"Architecture & city","subject":"A seven-storey castle keep in a thunderstorm: lightning, torches, cherry petals","tool":"Three.js","promptTranslated":true},
-{"id":"mech-arena","sourceDir":"mech-arena","title":"Mech Arena","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Game · Mech arena. Genre: third-person mech combat (original mechs and factions). Direction: a 2v2 match in a procedurally generated arena of industrial ruins, with all four mechs driven by AI that you write. The mechs walk, dash and jump on thrusters, carry two weapons (ballistic and energy), and have overheating and shields. The film is one complete match: entrance → probing fire → one mech goes down → a 1v2 endgame turned around → the deciding blow. The game must really run: write a real game core with movement, collision, ballistics, damage, AI decisions and a win condition, and render every frame from the game state. You may fix the random seed, pick the most exciting match, and add director's shots (follow cam, slow motion, kill close-ups). Visuals: metal PBR materials, dynamic shadows, thruster flames and dust particles, shell casings, explosion shockwaves, screen shake. The HUD needs health bars, heat bars and kill notices.","metrics":{"code":{"l":117100,"r":28300,"pct":-75.9},"session":{"l":30660000,"r":21310000,"pct":-30.5},"cost":{"l":58.63,"r":27.6,"pct":-52.93,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/mech-arena__no-skill.mp4","w":1920,"h":1080,"fps":60.0,"dur":62.9,"mib":27.4,"thumb":"thumbs/mech-arena__no-skill.webp"},"b":{"file":"videos/mech-arena__nano-skills.mp4","w":1920,"h":1080,"fps":60.0,"dur":72.0,"mib":31.4,"thumb":"thumbs/mech-arena__nano-skills.webp"},"theme":"Machines & mechs","subject":"A 2v2 mech match in industrial ruins, rendered from a game core that really runs","tool":"OpenGL + GLSL","promptTranslated":true},
-{"id":"clockwork","sourceDir":"clockwork","title":"Clockwork","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Spectacle · Watch movement. Domain: precision mechanics in the style of macro photography. Direction: the world inside a mechanical watch. The camera starts at the dial and passes through it into the movement: the mainspring storing energy → the gear train transmitting it → the escapement advancing beat by beat → the balance wheel and hairspring swinging as if breathing → finally the whole tourbillon rotating, as the climax. The ending pulls back to the dial as the second hand reaches 12. Key points: tooth counts and gear ratios must be real, and the gears must mesh without passing through each other; the motion of the escapement and the balance must be computed from simple physics or kinematics; materials such as brushed metal, ruby bearings and blued-steel screws, with the shallow depth of field of macro shots; the beat of the score aligned with the tick of the escapement.","metrics":{"code":{"l":52400,"r":15500,"pct":-70.4},"session":{"l":24610000,"r":9370000,"pct":-61.93},"cost":{"l":32.55,"r":22.14,"pct":-31.98,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/clockwork__no-skill.mp4","w":1920,"h":1080,"fps":30.0,"dur":67.2,"mib":29.1,"thumb":"thumbs/clockwork__no-skill.webp"},"b":{"file":"videos/clockwork__nano-skills.mp4","w":1920,"h":1080,"fps":30.0,"dur":64.0,"mib":27.4,"thumb":"thumbs/clockwork__nano-skills.webp"},"theme":"Machines & mechs","subject":"A macro tour of a watch movement: mainspring, gear train, escapement, tourbillon","tool":"OpenGL + GLSL","promptTranslated":true},
-{"id":"celestial-brass-orrery-astra","sourceDir":"celestial-brass-orrery","title":"Celestial Brass Orrery","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Pure C++17 Raytracer","prompt":"Project Brief: \"Celestial Brass Orrery\" — Pure C++17 Native Procedural Raytracer & Audio Film Build a standalone, deterministic, 100% procedural C++17 native software-rendered short film in the current working directory (`g++ -O3 -fopenmp`), piping raw RGB frames and synthesized stereo WAV audio directly into `ffmpeg`…","metrics":{"code":{"l":14118,"r":9046,"pct":-35.93},"session":{"l":1805232,"r":440734,"pct":-75.59},"cost":{"l":1.9738,"r":0.9851,"pct":-50.09,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/celestial-brass-orrery-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.2,"thumb":"thumbs/celestial-brass-orrery-astra__no-skill.webp"},"b":{"file":"videos/celestial-brass-orrery-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.9,"thumb":"thumbs/celestial-brass-orrery-astra__nano-skills.webp"},"theme":"Machines & mechs","subject":"A brass orrery: turning orbital arms, glass planets and an eclipse","tool":"C++"},
-{"id":"dyson-sphere","sourceDir":"dyson-sphere","title":"Dyson Sphere","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Dyson Sphere. 0–6 s: close to the star's corona, over surging arcs of white-hot, gold-red plasma, the camera threads through the gaps in an array of giant obsidian hexagonal collector sails. 6–12 s: a sharp acceleration and climb, as thousands of glowing collector rings unfold in layered concentric orbits around the sun and golden beams of energy converge on the equatorial hub tower. 12–18 s: a sideways pass through a rotating giant gravity-ring corridor, with backlit prominences and stellar dust streaking past metal trusses. 18–24 s: pull back to galactic scale, looking down on the brilliant star half-wrapped in geometric rings against the Milky Way. Blazing gold, obsidian metal, blue-white arcs of energy, with an epic orchestral score of low-frequency pulses.","metrics":{"code":{"l":20788,"r":12847,"pct":-38.2},"session":{"l":4601639,"r":912944,"pct":-80.16},"cost":{"l":3.9024,"r":1.5913,"pct":-59.22,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"file":"videos/dyson-sphere__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/dyson-sphere__no-skill.webp"},"b":{"file":"videos/dyson-sphere__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/dyson-sphere__nano-skills.webp"},"theme":"Space & flight","subject":"Dyson rings and arrays of collector sails around a star","tool":"Three.js","promptTranslated":true},
-{"id":"black-hole-horizon","sourceDir":"black-hole-horizon","title":"Black Hole Horizon","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Black Hole Horizon. 0–6 s: a deep-space field of stars slowly warps and bends, and a white-hot, orange-gold arc of accretion disk bursts from the edge of a pitch-black sphere. 6–12 s: flying fast and close along the outer rim of the ring, as streams of scorching plasma and fragments of stardust spiral down toward the event horizon. 12–18 s: sweeping through the double halo, above and below, raised by gravitational lensing, while blazing blue-white relativistic jets shoot from both poles into deep space. 18–24 s: slowly pulling back to hold on a grand, fully symmetrical composition of the black hole's shadow, its double ring and the warped Milky Way. Deep black, blazing orange and white-gold, faint blue jets, with a deep score of low brass and strings.","metrics":{"code":{"l":14424,"r":9390,"pct":-34.9},"session":{"l":3718834,"r":494561,"pct":-86.7},"cost":{"l":3.3126,"r":1.2062,"pct":-63.59,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed.","GPT-6.3 Astra (xhigh): the last 3 frames (1437–1439) are pixel-identical to the frame before them; it is a hold at the end, and the renderer itself outputs the same picture."],"a":{"file":"videos/black-hole-horizon__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/black-hole-horizon__no-skill.webp"},"b":{"file":"videos/black-hole-horizon__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/black-hole-horizon__nano-skills.webp"},"theme":"Space & flight","subject":"A black hole's accretion disk, gravitational lensing and relativistic jets","tool":"Three.js","promptTranslated":true},
-{"id":"clockwork-ocean","sourceDir":"clockwork-ocean","title":"Clockwork Ocean","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Clockwork Ocean. 0–6 s: from the dim blue depths of the sea floor, passing among slowly turning giant bronze waterwheels and pipe archways streaming with bubbles. 6–12 s: through a glowing glass dome, a view of the undersea plaza and, moving through it, glowing brass submarines and formations of mechanical manta rays. 12–18 s: the camera enters the giant glowing crystal power core at the centre of the city, where stacked copper rings and the caustics of the current flow over the tower. 18–24 s: rising toward the surface, as sunlight pours down through the waves above and lights the whole sunken golden mechanical Atlantis. Deep-sea teal, warm copper-gold light, with a score of low, humming underwater chime bells.","metrics":{"code":{"l":26456,"r":17544,"pct":-33.69},"session":{"l":4026617,"r":1728897,"pct":-57.06},"cost":{"l":3.9496,"r":2.5211,"pct":-36.17,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"file":"videos/clockwork-ocean__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/clockwork-ocean__no-skill.webp"},"b":{"file":"videos/clockwork-ocean__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/clockwork-ocean__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"A sunken city of brass machinery on the sea floor","tool":"Three.js","promptTranslated":true},
-{"id":"abyssal-bloom-astra","sourceDir":"abyssal-bloom/variant-a","title":"Abyssal Bloom","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"ModernGL + GLSL","prompt":"Project Brief: \"Abyssal Bloom\" — Multi-Act ModernGL/EGL + GLSL Raymarched Bioluminescent Reef Film Build a standalone, deterministic, 100% GPU-rendered multi-act procedural underwater short film in the current working directory using Python ModernGL (headless EGL) + GLSL fragment shaders…","metrics":{"code":{"l":17233,"r":8696,"pct":-49.54},"session":{"l":2175854,"r":390498,"pct":-82.05},"cost":{"l":2.3176,"r":0.9116,"pct":-60.66,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/abyssal-bloom-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/abyssal-bloom-astra__no-skill.webp"},"b":{"file":"videos/abyssal-bloom-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/abyssal-bloom-astra__nano-skills.webp"},"theme":"Nature & landscape","subject":"Deep-sea reef: a sunlit coral canyon, a bloom of glowing jellyfish, an abyssal cathedral","tool":"OpenGL + GLSL"},
-{"id":"abyssal-bloom-fable","sourceDir":"abyssal-bloom/variant-b","title":"Abyssal Bloom","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Project Brief: \"Abyssal Bloom\" — Multi-Act ModernGL/EGL + GLSL Raymarched Bioluminescent Reef Film Build a standalone, deterministic, 100% GPU-rendered multi-act procedural underwater short film in the current working directory using Python ModernGL (headless EGL) + GLSL fragment shaders…","metrics":{"code":{"l":26454,"r":4877,"pct":-81.56},"session":{"l":1181218,"r":632289,"pct":-46.47},"cost":{"l":7.2652,"r":4.9242,"pct":-32.22,"est":{"l":true,"r":false}}},"notes":[],"a":{"file":"videos/abyssal-bloom-fable__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":7.0,"thumb":"thumbs/abyssal-bloom-fable__no-skill.webp"},"b":{"file":"videos/abyssal-bloom-fable__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":7.1,"thumb":"thumbs/abyssal-bloom-fable__nano-skills.webp"},"theme":"Nature & landscape","subject":"Deep-sea reef: a sunlit coral canyon, a bloom of glowing jellyfish, an abyssal cathedral","tool":"OpenGL + GLSL"},
-{"id":"golden-pendulum-hall-astra","sourceDir":"golden-pendulum-hall","title":"Golden Pendulum Hall","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Project Brief: \"Golden Pendulum Hall\" — Three.js + Headless Chromium Procedural Kinetic Sculpture Museum Film Build a standalone, deterministic, 100% procedural 3D architectural & kinetic-art short film in the current working directory using Three.js + Headless Chromium (Playwright WebGL) rendered into an MP4 video with synced procedural…","metrics":{"code":{"l":13336,"r":6733,"pct":-49.51},"session":{"l":2357067,"r":424613,"pct":-81.99},"cost":{"l":2.2374,"r":0.7835,"pct":-64.98,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/golden-pendulum-hall-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/golden-pendulum-hall-astra__no-skill.webp"},"b":{"file":"videos/golden-pendulum-hall-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/golden-pendulum-hall-astra__nano-skills.webp"},"theme":"Architecture & city","subject":"A gallery of golden pendulums that swing into a wave and converge","tool":"Three.js"},
-{"id":"lantern-pavilion-astra","sourceDir":"lantern-pavilion","title":"Lantern Pavilion","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Blender 4.3 Cycles","prompt":"Project Brief: \"Lantern Pavilion\" — Multi-Shot Blender 4.3 Cycles Procedural Architectural Short Build a standalone, 100% procedural 3D architectural short film in the current working directory using Blender 4.3.2 (`--background --python`) with Cycles GPU rendering…","metrics":{"code":{"l":11224,"r":6509,"pct":-42.01},"session":{"l":2671565,"r":552689,"pct":-79.31},"cost":{"l":2.865,"r":0.9009,"pct":-68.56,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/lantern-pavilion-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":9.0,"mib":7.1,"thumb":"thumbs/lantern-pavilion-astra__no-skill.webp"},"b":{"file":"videos/lantern-pavilion-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":9.0,"mib":6.5,"thumb":"thumbs/lantern-pavilion-astra__nano-skills.webp"},"theme":"Architecture & city","subject":"A lantern pavilion by the water, from golden hour to dusk","tool":"Blender"},
-{"id":"cyber-harbor-bridge-astra","sourceDir":"cyber-harbor-bridge/variant-a","title":"Cyber Harbor Bridge","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Project Brief: \"Cyber Harbor Bridge\" — Three.js + Headless Chromium Procedural Nocturnal City Film Build a standalone, deterministic, 100% procedural 3D architectural & light-show short film in the current working directory using Three.js + Headless Chromium (Playwright WebGL) rendered into an MP4 video with synced procedural audio…","metrics":{"code":{"l":14890,"r":9114,"pct":-38.79},"session":{"l":2286954,"r":519364,"pct":-77.29},"cost":{"l":2.1446,"r":0.9221,"pct":-57.0,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/cyber-harbor-bridge-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.2,"thumb":"thumbs/cyber-harbor-bridge-astra__no-skill.webp"},"b":{"file":"videos/cyber-harbor-bridge-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/cyber-harbor-bridge-astra__nano-skills.webp"},"theme":"Architecture & city","subject":"A harbor bridge on a rainy night: a run down the deck, a light show, a drone swarm","tool":"Three.js"},
-{"id":"cyber-harbor-bridge-fable","sourceDir":"cyber-harbor-bridge/variant-b","title":"Cyber Harbor Bridge","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"Three.js + WebGL","prompt":"Project Brief: \"Cyber Harbor Bridge\" — Three.js + Headless Chromium Procedural Nocturnal City Film Build a standalone, deterministic, 100% procedural 3D architectural & light-show short film in the current working directory using Three.js + Headless Chromium (Playwright WebGL) rendered into an MP4 video with synced procedural audio…","metrics":{"code":{"l":35769,"r":5865,"pct":-83.6},"session":{"l":4509908,"r":648051,"pct":-85.63},"cost":{"l":11.3347,"r":2.9417,"pct":-74.05,"est":{"l":true,"r":false}}},"notes":[],"a":{"file":"videos/cyber-harbor-bridge-fable__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.2,"thumb":"thumbs/cyber-harbor-bridge-fable__no-skill.webp"},"b":{"file":"videos/cyber-harbor-bridge-fable__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":9.3,"thumb":"thumbs/cyber-harbor-bridge-fable__nano-skills.webp"},"theme":"Architecture & city","subject":"A harbor bridge on a rainy night: a run down the deck, a light show, a drone swarm","tool":"Three.js"},
-{"id":"glass-and-gravity-astra","sourceDir":"glass-and-gravity","title":"Glass & Gravity","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Pure C++17 Raytracer","prompt":"Project Brief: \"Glass & Gravity\" — Pure C++17 Native Procedural Raytracer & Audio Synthesis Film Build a standalone, deterministic, 100% procedural C++17 native software-rendered short film in the current working directory (`g++ -O3 -fopenmp`), piping raw RGB frames and synthesized stereo WAV audio directly into `ffmpeg`…","metrics":{"code":{"l":13884,"r":8875,"pct":-36.08},"session":{"l":2003922,"r":414195,"pct":-79.33},"cost":{"l":2.0602,"r":1.05,"pct":-49.03,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/glass-and-gravity-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.3,"thumb":"thumbs/glass-and-gravity-astra__no-skill.webp"},"b":{"file":"videos/glass-and-gravity-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.5,"thumb":"thumbs/glass-and-gravity-astra__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"Three ray-traced scenes: a pendulum of chrome and glass spheres, a glowing lattice vault, a ringed-planet eclipse","tool":"C++"},
-{"id":"three-horizons-astra","sourceDir":"three-horizons","title":"Three Horizons","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"ModernGL + GLSL","prompt":"Project Brief: \"Three Horizons\" — Multi-Wonder ModernGL/EGL + GLSL Procedural Landscape Film Build a standalone, deterministic, 100% GPU-rendered multi-wonder procedural landscape short film in the current working directory using Python ModernGL (headless EGL) + GLSL fragment shaders…","metrics":{"code":{"l":12429,"r":8502,"pct":-31.6},"session":{"l":2193883,"r":339022,"pct":-84.55},"cost":{"l":2.2869,"r":0.9922,"pct":-56.61,"est":{"l":true,"r":true}}},"notes":[],"a":{"file":"videos/three-horizons-astra__no-skill.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.4,"thumb":"thumbs/three-horizons-astra__no-skill.webp"},"b":{"file":"videos/three-horizons-astra__nano-skills.mp4","w":1280,"h":720,"fps":24.0,"dur":12.0,"mib":8.5,"thumb":"thumbs/three-horizons-astra__nano-skills.webp"},"theme":"Nature & landscape","subject":"Three landscapes: a red-rock canyon at sunset, glacier spires, a moonlit volcanic shore","tool":"OpenGL + GLSL"},
-{"id":"concorde-chasing-the-sun","sourceDir":"concorde-chasing-the-sun","title":"Concorde Chasing the Sun","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Blender Cycles","prompt":"Concorde Chasing the Sun. Creative request: using Blender 4.x Cycles, make a cinematic 3D CG promotional film titled “Concorde Chasing the Sun”, with a strong 1973 period feel, that faithfully recreates the feat of 30 June 1973, when the Concorde 001 prototype (`F-WTSS`) flew at Mach 2.05 in the stratosphere at 17,000 m, chasing the umbra of a total solar eclipse, and set the record for the longest continuous observation of totality in history: 74 minutes. Put the most work into a high-precision model of Concorde 001, the mechanical feel of the 1970s and the light of the stratosphere, the sense of speed of supersonic flight, cinematic camera work with transitions cut to the beat, and the epic impact of a supersonic airliner in one frame with the corona of the eclipse.…","metrics":{"code":{"l":37048,"r":23479,"pct":-36.63},"session":{"l":41531793,"r":6809355,"pct":-83.6},"cost":{"l":21.8923,"r":5.2004,"pct":-76.25,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/concorde-chasing-the-sun__no-skill.mp4","w":1920,"h":1080,"fps":24.0,"dur":105.0,"mib":25.8,"thumb":"thumbs/concorde-chasing-the-sun__no-skill.webp"},"b":{"file":"videos/concorde-chasing-the-sun__nano-skills.mp4","w":1920,"h":1080,"fps":24.0,"dur":105.0,"mib":22.3,"thumb":"thumbs/concorde-chasing-the-sun__nano-skills.webp"},"theme":"Space & flight","subject":"Concorde 001 chasing the total eclipse of 1973 through the stratosphere","tool":"Blender","promptTranslated":true},
-{"id":"lighthouse-storm","sourceDir":"lighthouse-storm","title":"Lighthouse Storm","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Spectacle · Lighthouse in a storm. Domain: procedural simulation of ocean and weather. Direction: a stormy night, with a lighthouse on a cliff. The camera pushes in low from the open sea: huge waves rolling → lightning lighting the whole sea → a wave breaking on the rocks in a burst of spray → the lighthouse beam sweeping through the rain → the storm slowly passing and dawn showing on the horizon. Key points: the sea needs a real wave spectrum (an FFT ocean, for example), foam and spray particles, rain and mist; the beam must show volumetric scattering in the rain and fog; lightning must light the clouds; add synthesized wind, rain, wave and thunder sounds and a low score. The more realistic the picture, the better.","metrics":{"code":{"l":48600,"r":14600,"pct":-70.0},"session":{"l":35140000,"r":17960000,"pct":-48.89},"cost":{"l":36.96,"r":25.27,"pct":-31.63,"est":{"l":false,"r":false}}},"notes":[],"a":{"file":"videos/lighthouse-storm__no-skill.mp4","w":1920,"h":1080,"fps":30.0,"dur":66.0,"mib":28.7,"thumb":"thumbs/lighthouse-storm__no-skill.webp"},"b":{"file":"videos/lighthouse-storm__nano-skills.mp4","w":1920,"h":1080,"fps":30.0,"dur":66.0,"mib":28.8,"thumb":"thumbs/lighthouse-storm__nano-skills.webp"},"theme":"Nature & landscape","subject":"A storm night at sea: giant waves, lightning and a lighthouse on the cliff","tool":"OpenGL + GLSL","promptTranslated":true},
-{"id":"quantum-bloom","sourceDir":"quantum-bloom","title":"Quantum Bloom","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Quantum Bloom. 0–6 s: in a pitch-black void a blazing white-gold point of light suddenly collapses and bursts, opening into layered translucent glass petals and a web of geometric particle filaments. 6–12 s: the camera plunges into the fast-spinning, glowing fractal heart of the flower, where countless luminous spheres flow precisely along golden-spiral orbits and refract iridescence onto one another. 12–18 s: the petals turn into swarms of glowing butterflies and ribbons of light that spiral outward and weave into a huge three-dimensional wreath of nebula. 18–24 s: pull back to a brilliant giant mandala of light, breathing and pulsing as it floats in a deep-blue cosmos. Deep indigo, pearl white, cyan-gold neon, with an ethereal score of synthesized arpeggios and strings.","metrics":{"code":{"l":25139,"r":13828,"pct":-44.99},"session":{"l":6713248,"r":1187875,"pct":-82.31},"cost":{"l":5.3161,"r":2.0178,"pct":-62.04,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed.","GPT-6.3 Astra (xhigh): the brief contraction around 1.4 s dips nearly to black before the burst; brightness changes continuously across the surrounding frames."],"a":{"file":"videos/quantum-bloom__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/quantum-bloom__no-skill.webp"},"b":{"file":"videos/quantum-bloom__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.2,"thumb":"thumbs/quantum-bloom__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"A flower of light that bursts in the void and settles into a mandala","tool":"Three.js","promptTranslated":true},
-{"id":"frozen-colossus","sourceDir":"frozen-colossus","title":"Frozen Colossus","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Frozen Colossus. 0–6 s: gliding close along a deep-blue ice crevasse in a blizzard, as a huge rune-carved bronze hand and pauldron, half-buried in ancient ice, come into view. 6–12 s: the camera climbs straight up a hundred-metre ice cliff, the gale whipping up snow mist, while the face of the ancient stone-and-bronze colossus and the faint blue energy core in its chest light up one after the other behind the ice. 12–18 s: circling the head of the colossus, as cracks in the ice shell burst with cold ice-blue light and shards of ice slowly leave gravity and float in the air. 18–24 s: pull back to a panorama of the ice field, the towering colossus standing among endless snow peaks and canyons under the pale violet light of the polar night. Ice blue, cold silver, dark bronze, with a score of low horns, wind and snow.","metrics":{"code":{"l":25810,"r":16118,"pct":-37.55},"session":{"l":5461735,"r":1094330,"pct":-79.96},"cost":{"l":4.6534,"r":1.895,"pct":-59.28,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"file":"videos/frozen-colossus__no-skill.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/frozen-colossus__no-skill.webp"},"b":{"file":"videos/frozen-colossus__nano-skills.mp4","w":1280,"h":720,"fps":30.0,"dur":24.0,"mib":4.3,"thumb":"thumbs/frozen-colossus__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"A bronze colossus half-buried in the ice in a blizzard","tool":"Three.js","promptTranslated":true}
+{"id":"wandering-earth-elevator","sourceDir":"wandering-earth-elevator","title":"Wandering Earth Elevator","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Blender Cycles","prompt":"From the Equator to Orbit. Using Blender, recreate the space elevator of The Wandering Earth II at photorealistic quality as a 60-second, 4K, cinematic continuous shot: start at the ground base, follow the elevator as it climbs at high speed through the clouds and the atmosphere, and arrive in space looking down on the whole Earth. Study the film's design and real aerospace engineering sources in depth, and make full use of sub-agents to keep refining the mechanical structure, the detail of the environment, the sense of scale, the lighting and the camera movement, until the result is as close as possible to the visual standard of a top science-fiction film.","metrics":{"code":{"l":52823,"r":22440,"pct":-57.52},"session":{"l":21955009,"r":4656954,"pct":-78.79},"cost":{"l":12.2052,"r":3.7444,"pct":-69.32,"est":{"l":false,"r":false}}},"notes":[],"a":{"yt":"kY23lXIMFCg","w":1920,"h":1080,"fps":24.0,"dur":45.0,"thumb":"thumbs/wandering-earth-elevator__no-skill.webp"},"b":{"yt":"FqPUoEQ_0P0","w":1920,"h":1080,"fps":24.0,"dur":45.0,"thumb":"thumbs/wandering-earth-elevator__nano-skills.webp"},"theme":"Space & flight","subject":"The space elevator of The Wandering Earth II, from the equatorial base to orbit","tool":"Blender","promptTranslated":true},
+{"id":"alpine-river-flyover","sourceDir":"alpine-river-flyover","title":"Alpine River Flyover","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"ModernGL + GLSL","prompt":"Brief · Procedural nature / cinematic landscape (2K60 version). Domain: procedurally generated natural scenery (like the aerial shots of a landscape documentary). Direction: fully procedural terrain — mountains, canyons, rivers or sea, clouds, fog, vegetation — with the camera skimming low over it as the light changes from sunrise to dusk (or from day to a starry sky). You may raymarch the terrain (Shadertoy style) or model and render it procedurally with Blender Python scripts. Key points: it should look like real aerial footage — volumetric clouds, atmospheric scattering, reflections on water, distance fog, with good transitions between several different scenes; add a synthesized natural ambience (wind and water synthesized from noise) and a soft score. Output spec: 2560×1440 at 60 fps (2K60), 55–75 seconds long, at high quality (enough samples, stable over time, no flicker).","metrics":{"code":{"l":85700,"r":9979,"pct":-88.4},"session":{"l":37660000,"r":9820000,"pct":-73.92},"cost":{"l":20.87,"r":6.53,"pct":-68.71,"est":{"l":true,"r":true}}},"notes":["This brief was part of the development set used while designing nano-skills, so its figures may be optimistic.","Both runs passed review against the brief and play normally, though their duration (about 60 s, matching the brief) differed from a stricter automated length check."],"a":{"yt":"NLIgpK60vhw","w":2560,"h":1440,"fps":60.0,"dur":60.0,"thumb":"thumbs/alpine-river-flyover__no-skill.webp"},"b":{"yt":"E9WN9tBC89M","w":2560,"h":1440,"fps":60.0,"dur":60.0,"thumb":"thumbs/alpine-river-flyover__nano-skills.webp"},"theme":"Nature & landscape","subject":"A low aerial flight over procedural terrain while the light changes through the day","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"slow-light-in-a-rainy-alley","sourceDir":"slow-light-in-a-rainy-alley","title":"Slow Light in a Rainy Alley","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js WebGL","prompt":"Create a single self-contained HTML file using three.js that renders a physically exact \"what if\" film: a quiet old-town street at night in a world where light travels at only 5 metres per second. Someone switches on a lamp, and we watch the light itself crawl through the scene. The light is the hero, and it must be correct…","metrics":{"code":{"l":31467,"r":18301,"pct":-41.84},"session":{"l":7463052,"r":2633958,"pct":-64.71},"cost":{"l":5.8474,"r":2.9298,"pct":-49.9,"est":{"l":false,"r":false}}},"notes":[],"a":{"yt":"0EAUYKH9rfI","w":1920,"h":1080,"fps":24.0,"dur":45.0,"thumb":"thumbs/slow-light-in-a-rainy-alley__no-skill.webp"},"b":{"yt":"6KWrFKOu0N4","w":1920,"h":1080,"fps":24.0,"dur":45.0,"thumb":"thumbs/slow-light-in-a-rainy-alley__nano-skills.webp"},"theme":"Architecture & city","subject":"An old street at night where light travels at 5 m/s, so the lamplight is seen spreading","tool":"Three.js"},
+{"id":"neon-city","sourceDir":"neon-city","title":"Neon City","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Spectacle · Neon city on a rainy night. Domain: a cyberpunk city (an original city, not any real one). Direction: on a rainy night the camera follows a flying car through a procedurally generated city of super-tall towers: a dive from above the clouds → weaving through canyons of buildings → skimming past neon signs and holographic adverts → flying low over flooded streets (the ground reflects the neon) → climbing out through the clouds to see the moon. Key points: thousands of buildings and windows generated by code; reflections on wet ground, streaks of rain, glow and volumetric light in the fog; the text and graphics on the signs also generated by code; a synthesized synthwave score, with an engine sound that follows the speed.","metrics":{"code":{"l":65500,"r":17000,"pct":-74.0},"session":{"l":14760000,"r":14620000,"pct":-0.95},"cost":{"l":28.24,"r":23.87,"pct":-15.47,"est":{"l":false,"r":false}}},"notes":[],"a":{"yt":"FCntMAsfCHA","w":1920,"h":1080,"fps":30.0,"dur":67.2,"thumb":"thumbs/neon-city__no-skill.webp"},"b":{"yt":"FjTI0-Rj_2U","w":1920,"h":1080,"fps":60.0,"dur":66.0,"thumb":"thumbs/neon-city__nano-skills.webp"},"theme":"Architecture & city","subject":"A flying car crosses a cyberpunk city on a rainy night","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"samurai-storm","sourceDir":"samurai-storm","title":"Samurai Storm","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Samurai Storm. 0–6 s: in a night of pouring rain, skimming close to blue-grey tiled, upturned eaves and past black-lacquered wooden railings, through a sky full of racing cherry petals. 6–12 s: a huge blue-white forked bolt of lightning lights up the whole seven-storey castle keep and the cliffs and waterfalls around it, the raindrops flashing silver for an instant. 12–18 s: the camera circles and dives at speed along the stone walls that ring the mountain and along rows of burning vermilion torches, with sparks, rain and petals mingling in the gale. 18–24 s: pull back to the cloud-wrapped summit, looking down on the fortress on its lone peak, ablaze with lights and wreathed in lightning. Ink black, scarlet torches, cold cyan lightning, with a score of taiko, shakuhachi and shamisen.","metrics":{"code":{"l":25109,"r":17420,"pct":-30.62},"session":{"l":3675476,"r":1565655,"pct":-57.4},"cost":{"l":3.577,"r":2.3743,"pct":-33.62,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"yt":"lO-pXD8EYl8","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/samurai-storm__no-skill.webp"},"b":{"yt":"U53wk4RKFlE","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/samurai-storm__nano-skills.webp"},"theme":"Architecture & city","subject":"A seven-storey castle keep in a thunderstorm: lightning, torches, cherry petals","tool":"Three.js","promptTranslated":true},
+{"id":"mech-arena","sourceDir":"mech-arena","title":"Mech Arena","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Game · Mech arena. Genre: third-person mech combat (original mechs and factions). Direction: a 2v2 match in a procedurally generated arena of industrial ruins, with all four mechs driven by AI that you write. The mechs walk, dash and jump on thrusters, carry two weapons (ballistic and energy), and have overheating and shields. The film is one complete match: entrance → probing fire → one mech goes down → a 1v2 endgame turned around → the deciding blow. The game must really run: write a real game core with movement, collision, ballistics, damage, AI decisions and a win condition, and render every frame from the game state. You may fix the random seed, pick the most exciting match, and add director's shots (follow cam, slow motion, kill close-ups). Visuals: metal PBR materials, dynamic shadows, thruster flames and dust particles, shell casings, explosion shockwaves, screen shake. The HUD needs health bars, heat bars and kill notices.","metrics":{"code":{"l":117100,"r":28300,"pct":-75.9},"session":{"l":30660000,"r":21310000,"pct":-30.5},"cost":{"l":58.63,"r":27.6,"pct":-52.93,"est":{"l":false,"r":false}}},"notes":[],"a":{"yt":"mKcNwm7-utQ","w":1920,"h":1080,"fps":60.0,"dur":62.9,"thumb":"thumbs/mech-arena__no-skill.webp"},"b":{"yt":"H8t2e6VeZp4","w":1920,"h":1080,"fps":60.0,"dur":72.0,"thumb":"thumbs/mech-arena__nano-skills.webp"},"theme":"Machines & mechs","subject":"A 2v2 mech match in industrial ruins, rendered from a game core that really runs","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"clockwork","sourceDir":"clockwork","title":"Clockwork","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Spectacle · Watch movement. Domain: precision mechanics in the style of macro photography. Direction: the world inside a mechanical watch. The camera starts at the dial and passes through it into the movement: the mainspring storing energy → the gear train transmitting it → the escapement advancing beat by beat → the balance wheel and hairspring swinging as if breathing → finally the whole tourbillon rotating, as the climax. The ending pulls back to the dial as the second hand reaches 12. Key points: tooth counts and gear ratios must be real, and the gears must mesh without passing through each other; the motion of the escapement and the balance must be computed from simple physics or kinematics; materials such as brushed metal, ruby bearings and blued-steel screws, with the shallow depth of field of macro shots; the beat of the score aligned with the tick of the escapement.","metrics":{"code":{"l":52400,"r":15500,"pct":-70.4},"session":{"l":24610000,"r":9370000,"pct":-61.93},"cost":{"l":32.55,"r":22.14,"pct":-31.98,"est":{"l":false,"r":false}}},"notes":[],"a":{"yt":"hx76ZzKTwtM","w":1920,"h":1080,"fps":30.0,"dur":67.2,"thumb":"thumbs/clockwork__no-skill.webp"},"b":{"yt":"9dDj-iSSsOI","w":1920,"h":1080,"fps":30.0,"dur":64.0,"thumb":"thumbs/clockwork__nano-skills.webp"},"theme":"Machines & mechs","subject":"A macro tour of a watch movement: mainspring, gear train, escapement, tourbillon","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"celestial-brass-orrery-astra","sourceDir":"celestial-brass-orrery","title":"Celestial Brass Orrery","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Pure C++17 Raytracer","prompt":"Project Brief: \"Celestial Brass Orrery\" — Pure C++17 Native Procedural Raytracer & Audio Film Build a standalone, deterministic, 100% procedural C++17 native software-rendered short film in the current working directory (`g++ -O3 -fopenmp`), piping raw RGB frames and synthesized stereo WAV audio directly into `ffmpeg`…","metrics":{"code":{"l":14118,"r":9046,"pct":-35.93},"session":{"l":1805232,"r":440734,"pct":-75.59},"cost":{"l":1.9738,"r":0.9851,"pct":-50.09,"est":{"l":true,"r":true}}},"notes":[],"a":{"yt":"UO2P9UJOweA","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/celestial-brass-orrery-astra__no-skill.webp"},"b":{"yt":"iw9BcpLdp4Y","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/celestial-brass-orrery-astra__nano-skills.webp"},"theme":"Machines & mechs","subject":"A brass orrery: turning orbital arms, glass planets and an eclipse","tool":"C++"},
+{"id":"dyson-sphere","sourceDir":"dyson-sphere","title":"Dyson Sphere","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Dyson Sphere. 0–6 s: close to the star's corona, over surging arcs of white-hot, gold-red plasma, the camera threads through the gaps in an array of giant obsidian hexagonal collector sails. 6–12 s: a sharp acceleration and climb, as thousands of glowing collector rings unfold in layered concentric orbits around the sun and golden beams of energy converge on the equatorial hub tower. 12–18 s: a sideways pass through a rotating giant gravity-ring corridor, with backlit prominences and stellar dust streaking past metal trusses. 18–24 s: pull back to galactic scale, looking down on the brilliant star half-wrapped in geometric rings against the Milky Way. Blazing gold, obsidian metal, blue-white arcs of energy, with an epic orchestral score of low-frequency pulses.","metrics":{"code":{"l":20788,"r":12847,"pct":-38.2},"session":{"l":4601639,"r":912944,"pct":-80.16},"cost":{"l":3.9024,"r":1.5913,"pct":-59.22,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"yt":"LoHDJVkKLG8","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/dyson-sphere__no-skill.webp"},"b":{"yt":"P37GjifIo9Y","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/dyson-sphere__nano-skills.webp"},"theme":"Space & flight","subject":"Dyson rings and arrays of collector sails around a star","tool":"Three.js","promptTranslated":true},
+{"id":"black-hole-horizon","sourceDir":"black-hole-horizon","title":"Black Hole Horizon","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Black Hole Horizon. 0–6 s: a deep-space field of stars slowly warps and bends, and a white-hot, orange-gold arc of accretion disk bursts from the edge of a pitch-black sphere. 6–12 s: flying fast and close along the outer rim of the ring, as streams of scorching plasma and fragments of stardust spiral down toward the event horizon. 12–18 s: sweeping through the double halo, above and below, raised by gravitational lensing, while blazing blue-white relativistic jets shoot from both poles into deep space. 18–24 s: slowly pulling back to hold on a grand, fully symmetrical composition of the black hole's shadow, its double ring and the warped Milky Way. Deep black, blazing orange and white-gold, faint blue jets, with a deep score of low brass and strings.","metrics":{"code":{"l":14424,"r":9390,"pct":-34.9},"session":{"l":3718834,"r":494561,"pct":-86.7},"cost":{"l":3.3126,"r":1.2062,"pct":-63.59,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed.","GPT-6.3 Astra (xhigh): the last 3 frames (1437–1439) are pixel-identical to the frame before them; it is a hold at the end, and the renderer itself outputs the same picture."],"a":{"yt":"866aVoSTomE","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/black-hole-horizon__no-skill.webp"},"b":{"yt":"4a9EVxlq724","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/black-hole-horizon__nano-skills.webp"},"theme":"Space & flight","subject":"A black hole's accretion disk, gravitational lensing and relativistic jets","tool":"Three.js","promptTranslated":true},
+{"id":"clockwork-ocean","sourceDir":"clockwork-ocean","title":"Clockwork Ocean","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Clockwork Ocean. 0–6 s: from the dim blue depths of the sea floor, passing among slowly turning giant bronze waterwheels and pipe archways streaming with bubbles. 6–12 s: through a glowing glass dome, a view of the undersea plaza and, moving through it, glowing brass submarines and formations of mechanical manta rays. 12–18 s: the camera enters the giant glowing crystal power core at the centre of the city, where stacked copper rings and the caustics of the current flow over the tower. 18–24 s: rising toward the surface, as sunlight pours down through the waves above and lights the whole sunken golden mechanical Atlantis. Deep-sea teal, warm copper-gold light, with a score of low, humming underwater chime bells.","metrics":{"code":{"l":26456,"r":17544,"pct":-33.69},"session":{"l":4026617,"r":1728897,"pct":-57.06},"cost":{"l":3.9496,"r":2.5211,"pct":-36.17,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"yt":"F8n8BoT3CWY","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/clockwork-ocean__no-skill.webp"},"b":{"yt":"xFVSFb705tY","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/clockwork-ocean__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"A sunken city of brass machinery on the sea floor","tool":"Three.js","promptTranslated":true},
+{"id":"abyssal-bloom-astra","sourceDir":"abyssal-bloom/variant-a","title":"Abyssal Bloom","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"ModernGL + GLSL","prompt":"Project Brief: \"Abyssal Bloom\" — Multi-Act ModernGL/EGL + GLSL Raymarched Bioluminescent Reef Film Build a standalone, deterministic, 100% GPU-rendered multi-act procedural underwater short film in the current working directory using Python ModernGL (headless EGL) + GLSL fragment shaders…","metrics":{"code":{"l":17233,"r":8696,"pct":-49.54},"session":{"l":2175854,"r":390498,"pct":-82.05},"cost":{"l":2.3176,"r":0.9116,"pct":-60.66,"est":{"l":true,"r":true}}},"notes":[],"a":{"yt":"dNwLlZtyJms","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/abyssal-bloom-astra__no-skill.webp"},"b":{"yt":"os9JIQ9ohFM","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/abyssal-bloom-astra__nano-skills.webp"},"theme":"Nature & landscape","subject":"Deep-sea reef: a sunlit coral canyon, a bloom of glowing jellyfish, an abyssal cathedral","tool":"OpenGL + GLSL"},
+{"id":"abyssal-bloom-fable","sourceDir":"abyssal-bloom/variant-b","title":"Abyssal Bloom","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Project Brief: \"Abyssal Bloom\" — Multi-Act ModernGL/EGL + GLSL Raymarched Bioluminescent Reef Film Build a standalone, deterministic, 100% GPU-rendered multi-act procedural underwater short film in the current working directory using Python ModernGL (headless EGL) + GLSL fragment shaders…","metrics":{"code":{"l":26454,"r":4877,"pct":-81.56},"session":{"l":1181218,"r":632289,"pct":-46.47},"cost":{"l":7.2652,"r":4.9242,"pct":-32.22,"est":{"l":true,"r":false}}},"notes":[],"a":{"yt":"uwEfJI8IfJU","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/abyssal-bloom-fable__no-skill.webp"},"b":{"yt":"NvxDIIOvuzY","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/abyssal-bloom-fable__nano-skills.webp"},"theme":"Nature & landscape","subject":"Deep-sea reef: a sunlit coral canyon, a bloom of glowing jellyfish, an abyssal cathedral","tool":"OpenGL + GLSL"},
+{"id":"golden-pendulum-hall-astra","sourceDir":"golden-pendulum-hall","title":"Golden Pendulum Hall","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Project Brief: \"Golden Pendulum Hall\" — Three.js + Headless Chromium Procedural Kinetic Sculpture Museum Film Build a standalone, deterministic, 100% procedural 3D architectural & kinetic-art short film in the current working directory using Three.js + Headless Chromium (Playwright WebGL) rendered into an MP4 video with synced procedural…","metrics":{"code":{"l":13336,"r":6733,"pct":-49.51},"session":{"l":2357067,"r":424613,"pct":-81.99},"cost":{"l":2.2374,"r":0.7835,"pct":-64.98,"est":{"l":true,"r":true}}},"notes":[],"a":{"yt":"5tSpkoKnZsE","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/golden-pendulum-hall-astra__no-skill.webp"},"b":{"yt":"VdYZDIaJw_w","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/golden-pendulum-hall-astra__nano-skills.webp"},"theme":"Architecture & city","subject":"A gallery of golden pendulums that swing into a wave and converge","tool":"Three.js"},
+{"id":"lantern-pavilion-astra","sourceDir":"lantern-pavilion","title":"Lantern Pavilion","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Blender 4.3 Cycles","prompt":"Project Brief: \"Lantern Pavilion\" — Multi-Shot Blender 4.3 Cycles Procedural Architectural Short Build a standalone, 100% procedural 3D architectural short film in the current working directory using Blender 4.3.2 (`--background --python`) with Cycles GPU rendering…","metrics":{"code":{"l":11224,"r":6509,"pct":-42.01},"session":{"l":2671565,"r":552689,"pct":-79.31},"cost":{"l":2.865,"r":0.9009,"pct":-68.56,"est":{"l":true,"r":true}}},"notes":[],"a":{"yt":"TBUCw4LsYbw","w":1280,"h":720,"fps":24.0,"dur":9.0,"thumb":"thumbs/lantern-pavilion-astra__no-skill.webp"},"b":{"yt":"3uuQ90D2CEY","w":1280,"h":720,"fps":24.0,"dur":9.0,"thumb":"thumbs/lantern-pavilion-astra__nano-skills.webp"},"theme":"Architecture & city","subject":"A lantern pavilion by the water, from golden hour to dusk","tool":"Blender"},
+{"id":"cyber-harbor-bridge-astra","sourceDir":"cyber-harbor-bridge/variant-a","title":"Cyber Harbor Bridge","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Project Brief: \"Cyber Harbor Bridge\" — Three.js + Headless Chromium Procedural Nocturnal City Film Build a standalone, deterministic, 100% procedural 3D architectural & light-show short film in the current working directory using Three.js + Headless Chromium (Playwright WebGL) rendered into an MP4 video with synced procedural audio…","metrics":{"code":{"l":14890,"r":9114,"pct":-38.79},"session":{"l":2286954,"r":519364,"pct":-77.29},"cost":{"l":2.1446,"r":0.9221,"pct":-57.0,"est":{"l":true,"r":true}}},"notes":[],"a":{"yt":"aRjPodabEsI","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/cyber-harbor-bridge-astra__no-skill.webp"},"b":{"yt":"GxxBHzhSmUE","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/cyber-harbor-bridge-astra__nano-skills.webp"},"theme":"Architecture & city","subject":"A harbor bridge on a rainy night: a run down the deck, a light show, a drone swarm","tool":"Three.js"},
+{"id":"cyber-harbor-bridge-fable","sourceDir":"cyber-harbor-bridge/variant-b","title":"Cyber Harbor Bridge","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"Three.js + WebGL","prompt":"Project Brief: \"Cyber Harbor Bridge\" — Three.js + Headless Chromium Procedural Nocturnal City Film Build a standalone, deterministic, 100% procedural 3D architectural & light-show short film in the current working directory using Three.js + Headless Chromium (Playwright WebGL) rendered into an MP4 video with synced procedural audio…","metrics":{"code":{"l":35769,"r":5865,"pct":-83.6},"session":{"l":4509908,"r":648051,"pct":-85.63},"cost":{"l":11.3347,"r":2.9417,"pct":-74.05,"est":{"l":true,"r":false}}},"notes":[],"a":{"yt":"Zba-Ghumh8g","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/cyber-harbor-bridge-fable__no-skill.webp"},"b":{"yt":"SKftIVquZtI","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/cyber-harbor-bridge-fable__nano-skills.webp"},"theme":"Architecture & city","subject":"A harbor bridge on a rainy night: a run down the deck, a light show, a drone swarm","tool":"Three.js"},
+{"id":"glass-and-gravity-astra","sourceDir":"glass-and-gravity","title":"Glass & Gravity","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Pure C++17 Raytracer","prompt":"Project Brief: \"Glass & Gravity\" — Pure C++17 Native Procedural Raytracer & Audio Synthesis Film Build a standalone, deterministic, 100% procedural C++17 native software-rendered short film in the current working directory (`g++ -O3 -fopenmp`), piping raw RGB frames and synthesized stereo WAV audio directly into `ffmpeg`…","metrics":{"code":{"l":13884,"r":8875,"pct":-36.08},"session":{"l":2003922,"r":414195,"pct":-79.33},"cost":{"l":2.0602,"r":1.05,"pct":-49.03,"est":{"l":true,"r":true}}},"notes":[],"a":{"yt":"IEedu-hVKbg","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/glass-and-gravity-astra__no-skill.webp"},"b":{"yt":"io520_lvrdg","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/glass-and-gravity-astra__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"Three ray-traced scenes: a pendulum of chrome and glass spheres, a glowing lattice vault, a ringed-planet eclipse","tool":"C++"},
+{"id":"three-horizons-astra","sourceDir":"three-horizons","title":"Three Horizons","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"ModernGL + GLSL","prompt":"Project Brief: \"Three Horizons\" — Multi-Wonder ModernGL/EGL + GLSL Procedural Landscape Film Build a standalone, deterministic, 100% GPU-rendered multi-wonder procedural landscape short film in the current working directory using Python ModernGL (headless EGL) + GLSL fragment shaders…","metrics":{"code":{"l":12429,"r":8502,"pct":-31.6},"session":{"l":2193883,"r":339022,"pct":-84.55},"cost":{"l":2.2869,"r":0.9922,"pct":-56.61,"est":{"l":true,"r":true}}},"notes":[],"a":{"yt":"iYQqNaWpE1M","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/three-horizons-astra__no-skill.webp"},"b":{"yt":"lecAI6faejs","w":1280,"h":720,"fps":24.0,"dur":12.0,"thumb":"thumbs/three-horizons-astra__nano-skills.webp"},"theme":"Nature & landscape","subject":"Three landscapes: a red-rock canyon at sunset, glacier spires, a moonlit volcanic shore","tool":"OpenGL + GLSL"},
+{"id":"concorde-chasing-the-sun","sourceDir":"concorde-chasing-the-sun","title":"Concorde Chasing the Sun","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Blender Cycles","prompt":"Concorde Chasing the Sun. Creative request: using Blender 4.x Cycles, make a cinematic 3D CG promotional film titled “Concorde Chasing the Sun”, with a strong 1973 period feel, that faithfully recreates the feat of 30 June 1973, when the Concorde 001 prototype (`F-WTSS`) flew at Mach 2.05 in the stratosphere at 17,000 m, chasing the umbra of a total solar eclipse, and set the record for the longest continuous observation of totality in history: 74 minutes. Put the most work into a high-precision model of Concorde 001, the mechanical feel of the 1970s and the light of the stratosphere, the sense of speed of supersonic flight, cinematic camera work with transitions cut to the beat, and the epic impact of a supersonic airliner in one frame with the corona of the eclipse.…","metrics":{"code":{"l":37048,"r":23479,"pct":-36.63},"session":{"l":41531793,"r":6809355,"pct":-83.6},"cost":{"l":21.8923,"r":5.2004,"pct":-76.25,"est":{"l":false,"r":false}}},"notes":[],"a":{"yt":"sFPjR0uT-LA","w":1920,"h":1080,"fps":24.0,"dur":105.0,"thumb":"thumbs/concorde-chasing-the-sun__no-skill.webp"},"b":{"yt":"AutvrXuunNo","w":1920,"h":1080,"fps":24.0,"dur":105.0,"thumb":"thumbs/concorde-chasing-the-sun__nano-skills.webp"},"theme":"Space & flight","subject":"Concorde 001 chasing the total eclipse of 1973 through the stratosphere","tool":"Blender","promptTranslated":true},
+{"id":"lighthouse-storm","sourceDir":"lighthouse-storm","title":"Lighthouse Storm","model":"fable","modelLabel":"Claude Fable 5.2 (xhigh)","engine":"ModernGL + GLSL","prompt":"Spectacle · Lighthouse in a storm. Domain: procedural simulation of ocean and weather. Direction: a stormy night, with a lighthouse on a cliff. The camera pushes in low from the open sea: huge waves rolling → lightning lighting the whole sea → a wave breaking on the rocks in a burst of spray → the lighthouse beam sweeping through the rain → the storm slowly passing and dawn showing on the horizon. Key points: the sea needs a real wave spectrum (an FFT ocean, for example), foam and spray particles, rain and mist; the beam must show volumetric scattering in the rain and fog; lightning must light the clouds; add synthesized wind, rain, wave and thunder sounds and a low score. The more realistic the picture, the better.","metrics":{"code":{"l":48600,"r":14600,"pct":-70.0},"session":{"l":35140000,"r":17960000,"pct":-48.89},"cost":{"l":36.96,"r":25.27,"pct":-31.63,"est":{"l":false,"r":false}}},"notes":[],"a":{"yt":"CoYRiwTO4hc","w":1920,"h":1080,"fps":30.0,"dur":66.0,"thumb":"thumbs/lighthouse-storm__no-skill.webp"},"b":{"yt":"n55innvWFOY","w":1920,"h":1080,"fps":30.0,"dur":66.0,"thumb":"thumbs/lighthouse-storm__nano-skills.webp"},"theme":"Nature & landscape","subject":"A storm night at sea: giant waves, lightning and a lighthouse on the cliff","tool":"OpenGL + GLSL","promptTranslated":true},
+{"id":"quantum-bloom","sourceDir":"quantum-bloom","title":"Quantum Bloom","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Quantum Bloom. 0–6 s: in a pitch-black void a blazing white-gold point of light suddenly collapses and bursts, opening into layered translucent glass petals and a web of geometric particle filaments. 6–12 s: the camera plunges into the fast-spinning, glowing fractal heart of the flower, where countless luminous spheres flow precisely along golden-spiral orbits and refract iridescence onto one another. 12–18 s: the petals turn into swarms of glowing butterflies and ribbons of light that spiral outward and weave into a huge three-dimensional wreath of nebula. 18–24 s: pull back to a brilliant giant mandala of light, breathing and pulsing as it floats in a deep-blue cosmos. Deep indigo, pearl white, cyan-gold neon, with an ethereal score of synthesized arpeggios and strings.","metrics":{"code":{"l":25139,"r":13828,"pct":-44.99},"session":{"l":6713248,"r":1187875,"pct":-82.31},"cost":{"l":5.3161,"r":2.0178,"pct":-62.04,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed.","GPT-6.3 Astra (xhigh): the brief contraction around 1.4 s dips nearly to black before the burst; brightness changes continuously across the surrounding frames."],"a":{"yt":"VwIJeVbEAUU","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/quantum-bloom__no-skill.webp"},"b":{"yt":"CWgq0QA47Mw","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/quantum-bloom__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"A flower of light that bursts in the void and settles into a mandala","tool":"Three.js","promptTranslated":true},
+{"id":"frozen-colossus","sourceDir":"frozen-colossus","title":"Frozen Colossus","model":"astra","modelLabel":"GPT-6.3 Astra (xhigh)","engine":"Three.js + WebGL","prompt":"Frozen Colossus. 0–6 s: gliding close along a deep-blue ice crevasse in a blizzard, as a huge rune-carved bronze hand and pauldron, half-buried in ancient ice, come into view. 6–12 s: the camera climbs straight up a hundred-metre ice cliff, the gale whipping up snow mist, while the face of the ancient stone-and-bronze colossus and the faint blue energy core in its chest light up one after the other behind the ice. 12–18 s: circling the head of the colossus, as cracks in the ice shell burst with cold ice-blue light and shards of ice slowly leave gravity and float in the air. 18–24 s: pull back to a panorama of the ice field, the towering colossus standing among endless snow peaks and canyons under the pale violet light of the polar night. Ice blue, cold silver, dark bronze, with a score of low horns, wind and snow.","metrics":{"code":{"l":25810,"r":16118,"pct":-37.55},"session":{"l":5461735,"r":1094330,"pct":-79.96},"cost":{"l":4.6534,"r":1.895,"pct":-59.28,"est":{"l":true,"r":true}}},"notes":["Both videos were rendered from each run's generated source and passed a media-spec check; no blind visual review or independent image score was performed."],"a":{"yt":"VgVNcA-GEwI","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/frozen-colossus__no-skill.webp"},"b":{"yt":"xQzdBUptDrA","w":1920,"h":1080,"fps":60.0,"dur":24.0,"thumb":"thumbs/frozen-colossus__nano-skills.webp"},"theme":"Abstract & fantasy","subject":"A bronze colossus half-buried in the ice in a blizzard","tool":"Three.js","promptTranslated":true}
 ]}</script>
 <script>
 'use strict';
@@ -444,36 +451,149 @@ const ICON = {
   pause: '<svg viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 3h3.6v12H4zm6.4 0H14v12h-3.6z"/></svg>'
 };
 
-/* ---------- player: two videos, one clock ---------- */
-const vids = { a: $('#vid-a'), b: $('#vid-b') };
+/* ---------- player: two YouTube players, one clock ----------
+   The videos are on YouTube, which streams each one in pieces, at the quality the connection and the screen can
+   take. Until the visitor asks for a comparison its two panes hold stills and nothing is fetched from YouTube (a
+   first touch of the viewer only opens the connection). The first play puts YouTube's player in each pane, the
+   way the Nanolize homepage does: youtube.com's own embed, in a frame that names its referrer policy (the page
+   sends no referrer, and without one the player refuses to play), spoken to in the messages its frame understands
+   (enablejsapi), with no script of YouTube's in this page. The players have no controls of their own and take no
+   pointer: the page's one transport drives both, and keeps them together. */
+const YT = 'https://www.youtube.com';
+const END = 0.25;        // a video is stopped this far before its end: at its end YouTube's player lays other videos over the picture
+const SILENCE = 15000;   // a frame that has not answered after this long is taken for unreachable
+const TALL = 2.4;        // a player is this many pictures tall: its title and its row of other videos stand above and below the picture, outside the pane
+const QUALITY = { tiny: '144p', small: '240p', medium: '360p', large: '480p', hd720: '720p', hd1080: '1080p', hd1440: '1440p', hd2160: '2160p' };
 const panes = { a: $('#pane-a'), b: $('#pane-b') };
 const screens = $('#screens'), viewer = $('#viewer');
 const ui = { play: $('#play'), now: $('#now'), total: $('#total'), seek: $('#seek'), tick: $('#tick'), fs: $('#fs') };
-const P = { playing: false, loop: true, audio: 'off', rate: 1, sides: [], master: null, total: 0, lastFix: 0, lastDrive: 0 };
+// live: the visitor has asked for this comparison's videos. primed: both players have shown that they can play.
+const P = { playing: false, loop: true, audio: 'off', sides: [], master: null, total: 0, live: false, primed: false, startAt: 0, calm: 0, scrub: null };
+const players = {};      // a pane's YouTube player, once there is one
 let current = null;
 const sideOf = k => P.sides.find(s => s.k === k);
+const clock = () => performance.now();
 
-function setSources(side) {
-  const v = side.v, s = side.s;
-  v.pause();
-  v.replaceChildren();
-  v.removeAttribute('src');
-  if (s) {
-    const el = document.createElement('source');
-    el.src = s.file;
-    el.type = 'video/mp4';
-    el.addEventListener('error', () => {
-      side.failed = true;
-      panes[side.k].classList.add('failed');
-      retime();
-      drive();
-    });
-    v.append(el);
-  }
-  v.load();
+function player(k) {
+  if (players[k]) return players[k];
+  const f = document.createElement('iframe');
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.allow = 'autoplay; encrypted-media; picture-in-picture';
+  f.tabIndex = -1;
+  const pl = players[k] = { k, f, born: 0, heard: false, holds: '', video: '', state: undefined, stateAt: 0, t: 0, at: 0, rate: 1, asked: 1,
+    cmd: '', cmdAt: 0, tries: 0, stale: 0, seekT: 0, seekTill: 0, quality: '', dur: 0, outside: 0, hello: 0, size: null, rect: null, W: 0, H: 0 };
+  pl.post = (o, to) => { if (f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ ...o, id: k, channel: 'widget' }), to || YT); };
+  pl.ask = (func, ...args) => pl.post({ event: 'command', func, args });
+  $('.yt', panes[k]).append(f);
+  return pl;
+}
+// Puts a video in a pane's player and starts it, muted: a muted video may always start. The sound the visitor
+// chose is given when the player answers.
+function show(pl, id) {
+  Object.assign(pl, { video: id, state: undefined, stateAt: clock(), t: 0, at: Date.now(), rate: 1, asked: 1, cmd: 'play', cmdAt: clock(), tries: 0, quality: '', seekTill: 0, dur: 0, outside: 0 });
+  if (pl.heard) load(pl);
+  else if (!pl.born || clock() - pl.born > SILENCE) {      // a first time, or again after a frame that never answered
+    pl.born = clock();
+    pl.holds = id;
+    pl.f.src = `${YT}/embed/${id}?autoplay=1&mute=1&controls=0&rel=0&playsinline=1&enablejsapi=1&iv_load_policy=3&disablekb=1&fs=0`;
+    // The page says that it listens until the player answers: to whatever the frame holds yet, the words say nothing.
+    clearInterval(pl.hello);
+    let tries = 0;
+    pl.hello = setInterval(() => { if (pl.heard || ++tries > SILENCE / 250) clearInterval(pl.hello); else pl.post({ event: 'listening' }, '*'); }, 250);
+  }      // else its frame is still loading: it is given the video when it answers
+}
+function load(pl) {
+  pl.holds = pl.video;
+  pl.stale = clock() + 400;
+  pl.ask('loadVideoById', { videoId: pl.video, startSeconds: 0 });
 }
 
-// The longest arm that loads is the clock: the timeline runs to its end.
+addEventListener('message', m => {
+  if (m.origin !== YT) return;
+  const pl = Object.values(players).find(p => p.f.contentWindow === m.source);
+  if (!pl) return;
+  let d;
+  try { d = JSON.parse(m.data); } catch (e) { return; }
+  if (!d || typeof d !== 'object') return;
+  if (!pl.heard) {
+    pl.heard = true;
+    for (const e of ['onStateChange', 'onError', 'onPlaybackQualityChange']) pl.ask('addEventListener', e);
+    if (!pl.video) pl.ask('stopVideo'); else if (pl.holds !== pl.video) load(pl);
+    applyAudio();
+  }
+  const side = sideOf(pl.k);
+  if (d.event === 'onError') { if (side && side.pl === pl && pl.video && clock() > pl.stale) fail(side); }
+  else if (d.event === 'onStateChange') hear(pl, { playerState: d.info });
+  else if (d.event === 'onPlaybackQualityChange') hear(pl, { playbackQuality: d.info });
+  else if ((d.event === 'infoDelivery' || d.event === 'initialDelivery') && d.info && typeof d.info === 'object') hear(pl, d.info);
+  drive();
+});
+// What a player says of itself: its state (-1 not started, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued), its
+// time and when it read it, its speed, the quality it streams, and where in its frame the picture stands.
+function hear(pl, info) {
+  const side = sideOf(pl.k), ms = clock();
+  let st = info.playerState;
+  if (ms < pl.stale) {      // just after a new video was asked for, the player may still speak of the one before
+    if (st === -1 || st === 3 || st === 5) pl.stale = 0;
+    else { info = { size: info.size, videoContentRect: info.videoContentRect }; st = undefined; }
+  }
+  if (!pl.video) st = undefined;
+  if (typeof st === 'number' && st !== pl.state) {
+    // A player that was running and pauses without being asked may have been paused from outside the page (a media
+    // key). drive() believes it if the pause lasts.
+    pl.outside = pl.state === 1 && st === 2 && pl.cmd === 'play' && ms - pl.cmdAt > 800 && ms > P.calm ? ms : 0;
+    pl.state = st;
+    pl.stateAt = ms;
+    if (st === 1) pl.tries = 0;
+  }
+  if (typeof info.currentTime === 'number' && pl.video && !(Date.now() < pl.seekTill && Math.abs(info.currentTime - pl.seekT) > 1.5)) {
+    pl.t = info.currentTime;
+    pl.at = info.currentTimeLastUpdated_ > 0 ? info.currentTimeLastUpdated_ * 1000 : Date.now();
+  }
+  if (typeof info.playbackRate === 'number') pl.rate = info.playbackRate;
+  if (typeof info.playbackQuality === 'string' && pl.video && info.playbackQuality !== pl.quality) { pl.quality = info.playbackQuality; renderSpecs(); }
+  if (info.duration > 0 && pl.video) pl.dur = info.duration;
+  if (info.size || info.videoContentRect) {
+    if (info.size) pl.size = info.size;
+    if (info.videoContentRect) pl.rect = info.videoContentRect;
+    fit(pl.k);
+  }
+}
+// A video is as long as the file that was uploaded; what the player says once it plays makes that exact. (Before it
+// plays the player only knows a whole number of seconds, which may be most of a second off.)
+function measure() {
+  let changed = false;
+  for (const s of P.sides) {
+    const d = s.pl && !s.failed ? s.pl.dur : 0;
+    if (d > 0 && Math.abs(d - s.s.dur) < 0.5 && Math.abs(d - s.dur) > 0.005) { s.dur = d; changed = true; }
+  }
+  if (changed) { retime(); renderSpecs(); }
+}
+// A player's time now: what it last said, carried on by the clock while it plays (as YouTube's own script does).
+const est = pl => pl.state === 1 ? pl.t + Math.min(Math.max(0, (Date.now() - pl.at) / 1000) * pl.rate, 2) : pl.t;
+
+/* A pane shows the picture and nothing else of YouTube's player. The player is laid out larger than the pane and
+   scaled down to it: YouTube chooses the quality it streams by the size of the player, and a player the size of a
+   pane would be sent a small picture. So the player is as wide as the video (1920 at most, in the screen's own
+   pixels), and TALL pictures high, with the picture in the middle; the player says where the picture stands, and
+   that part of it is what the pane shows. */
+function fit(k) {
+  const pl = players[k], pane = panes[k], pw = pane.clientWidth, ph = pane.clientHeight;
+  if (!pl || !pw || !ph) return;
+  const s = current && current[k];
+  const W = Math.max(pw, Math.ceil(Math.min(s ? s.w : 1920, 1920) / (window.devicePixelRatio || 1))), pic = Math.round(W * ph / pw), H = Math.round(pic * TALL);
+  if (pl.W !== W || pl.H !== H) { pl.W = W; pl.H = H; pl.f.style.width = W + 'px'; pl.f.style.height = H + 'px'; }
+  let x = 0, y = (H - pic) / 2, w = W, h = pic;
+  const r = pl.rect, z = pl.size;      // the player's own word, if it was said of a frame of this size
+  if (r && z && Math.abs(z.width - W) < 2 && Math.abs(z.height - H) < 2 && r.width > W * .3 && r.height > pic * .3) { x = r.left; y = r.top; w = r.width; h = r.height; }
+  const scale = Math.min(pw / w, ph / h);
+  pl.f.style.transform = `translate(${((pw - w * scale) / 2).toFixed(2)}px,${((ph - h * scale) / 2).toFixed(2)}px) scale(${scale.toFixed(5)}) translate(${(-x).toFixed(2)}px,${(-y).toFixed(2)}px)`;
+}
+const fitAll = () => { fit('a'); fit('b'); };
+new ResizeObserver(fitAll).observe(screens);
+addEventListener('resize', fitAll);      // a zoom changes the screen's pixels to a CSS pixel, and with them the size the player is laid out at
+
+// The longest arm that plays is the clock: the timeline runs to its end.
 function retime() {
   const alive = P.sides.filter(s => !s.failed);
   P.master = alive.reduce((m, s) => !m || s.dur > m.dur ? s : m, null);
@@ -489,51 +609,161 @@ function retime() {
     $('.done', panes[short.k]).textContent = `Finished (${secs(short.dur)})`;
   }
 }
-
-const now = () => P.master ? Math.min(P.master.v.currentTime, P.total) : 0;
-
-// Brings both videos to what the shared state asks for. An arm that is still
-// loading holds the other one, so the two never run apart.
-function drive() {
-  const t = now();
-  let hold = false;
-  for (const s of P.sides) {
-    s.over = s.v.ended || t >= s.dur - 0.04;
-    s.wait = !s.over && !s.failed && s.v.readyState < 3;
-    if (s.wait) hold = true;
-  }
-  const allOver = !P.master || P.master.over;
-  for (const s of P.sides) {
-    panes[s.k].classList.toggle('is-waiting', P.playing && s.wait);
-    panes[s.k].classList.toggle('is-done', s.over && !allOver && !s.failed);
-    if (!P.playing) continue;
-    if (s.over || s.failed || (hold && !s.wait)) { if (!s.v.paused) s.v.pause(); }
-    else if (s.v.paused) s.v.play().catch(() => {});
-  }
+function fail(s) {
+  if (s.failed) return;
+  s.failed = true;
+  panes[s.k].classList.add('failed');
+  if (s.pl) { s.pl.video = ''; s.pl.cmd = ''; if (s.pl.heard) s.pl.ask('stopVideo'); }
+  retime();
+  if (!P.master) { P.playing = false; renderPlay(); }
 }
 
-function seek(t) {
-  if (!P.master) return;
-  t = Math.min(Math.max(t, 0), P.total);
-  screens.classList.add('started');
+const lastMoment = () => Math.max(0, P.total - END - 0.02);
+function now() {
+  if (!P.master) return 0;
+  if (P.scrub != null) return P.scrub;
+  return Math.min(Math.max(P.live && P.primed && P.master.pl ? est(P.master.pl) : P.startAt, 0), P.total);
+}
+
+// Asks a player to play or to pause, once; and again if after a while it has not done so.
+function want(pl, w) {
+  if (!pl.heard) { pl.cmd = w; pl.cmdAt = clock(); return; }      // a frame that has not answered yet starts by itself
+  const ms = clock(), agrees = w === 'play' ? pl.state === 1 || pl.state === 3 : pl.state !== 1 && pl.state !== 3;
+  if (pl.outside && w === 'play') return;      // it paused by itself a moment ago: drive() decides what that was
+  if (pl.cmd === w && w === 'play' && pl.state === 3 && ms - pl.stateAt > 8000 && ms - pl.cmdAt > 4000) { pl.cmdAt = ms; pl.ask('playVideo'); return; }      // buffering for long: asked again, to no harm
+  if (pl.cmd === w && (agrees || ms - pl.cmdAt < 1500)) return;
+  pl.tries = pl.cmd === w ? pl.tries + 1 : 0;
+  pl.outside = 0;
+  pl.cmd = w;
+  pl.cmdAt = ms;
+  pl.ask(w === 'play' ? 'playVideo' : 'pauseVideo');
+  if (w !== 'play') return;
+  // A player that will not start may be refused its sound by the browser: it is asked again without. One that
+  // still does not start gives the button back to the visitor.
+  if (pl.tries === 3 && P.audio !== 'off') { P.audio = 'off'; applyAudio(); }
+  if (pl.tries === 10) { P.playing = false; renderPlay(); }
+}
+// Sends one player to a moment of the shared clock; a shorter arm stands on its last picture.
+function reach(s, t, ahead = true) {
+  const pl = s.pl, to = Math.min(Math.max(t, 0), Math.max(0, s.dur - END - 0.02));
+  pl.t = pl.seekT = to;
+  pl.at = Date.now();
+  pl.seekTill = Date.now() + 1000;
+  pl.ask('seekTo', to, ahead);
+}
+
+// Brings both players to what the shared state asks for. Before both have shown that they can play, both load
+// (under their stills); then they start together. After that an arm that buffers holds the other one, so the two
+// never run apart; a short stall is let pass, and made up for in steady().
+function drive() {
+  if (!current || !P.live) return;
+  const ms = clock(), sides = P.sides.filter(s => !s.failed && s.pl);
+  if (P.playing && P.primed && sides.some(s => s.pl.outside && ms - s.pl.outside > 400 && s.pl.state === 2 && s.pl.cmd === 'play')) { P.playing = false; renderPlay(); }
+  if (!P.primed) {
+    for (const s of sides) want(s.pl, 'play');
+    if (sides.length && sides.every(s => s.pl.state === 1)) {
+      P.primed = true;
+      for (const s of sides) reach(s, P.startAt);
+      P.calm = ms + 900;
+      const c = current;
+      setTimeout(() => { if (current === c && P.primed) screens.classList.add('started'); }, 160);
+    }
+  }
+  if (P.primed) {
+    measure();
+    const t = now();
+    let hold = false;
+    for (const s of sides) {
+      const st = s.pl.state;
+      s.over = s !== P.master && (t >= s.dur - END || est(s.pl) >= s.dur - 0.1);
+      const stuck = P.playing && !s.over && st !== 1 && !(st === 2 && s.held);      // it should run and does not
+      if (!stuck) s.since = 0; else if (!s.since) s.since = ms;
+      // One that buffers has nothing to show, and holds the other. One that was only just asked to play is late:
+      // the other does not stop for it, or the two would take turns waiting for each other.
+      s.wait = stuck && ms - s.since > (st === 2 || ms - s.pl.cmdAt < 2000 ? 1200 : 350);
+      if (s.wait) hold = true;
+    }
+    for (const s of sides) {
+      s.held = P.playing && hold && !s.wait && !s.over;
+      want(s.pl, P.playing && !s.over && !s.held ? 'play' : 'pause');
+    }
+  }
+  for (const s of P.sides) {
+    const pane = panes[s.k];
+    pane.classList.toggle('is-waiting', !s.failed && (!P.primed || (P.playing && s.wait)));
+    pane.classList.toggle('is-done', P.primed && s.over && !s.failed);
+    pane.classList.toggle('is-ended', !!s.pl && s.pl.state === 0);
+  }
+}
+// Keeps the two pictures on one clock. The arm that is heard (else the longest) sets the time; the other one is
+// played a little faster or slower until it is there, which shows no stall. Only if it is far off is it sent there.
+function steady() {
+  const ms = clock(), heard = P.audio !== 'off' && sideOf(P.audio);
+  const ref = heard && !heard.failed && heard.pl && !heard.over ? heard : P.master;
+  for (const s of P.sides) {
+    const pl = s.pl;
+    if (!pl || s.failed) continue;
+    let r = 1;
+    if (ref && ref !== s && ref.pl && P.playing && !s.over && !ref.over && pl.state === 1 && ref.pl.state === 1 && ms > P.calm && ms - pl.stateAt > 500 && ms - ref.pl.stateAt > 500) {
+      const d = est(pl) - est(ref.pl);
+      if (Math.abs(d) > 1.2) { reach(s, est(ref.pl) + 0.15); P.calm = ms + 1500; }
+      else if (Math.abs(d) > (pl.asked === 1 ? 0.08 : 0.03)) r = d < 0 ? 1.25 : 0.75;
+    }
+    if (r !== pl.asked) { pl.asked = r; pl.ask('setPlaybackRate', r); }
+  }
+}
+// Run on every frame, and on a timer for when the page is not shown.
+function beat() {
+  if (!current || !P.live) return;
+  for (const s of P.sides) if (!s.failed && s.pl && !s.pl.heard && clock() - s.pl.born > SILENCE) fail(s);      // YouTube did not answer
+  if (P.primed && P.playing && P.master && P.master.pl && P.scrub == null && (now() >= P.total - END || (P.master.pl.state === 0 && clock() > P.calm))) {
+    if (P.loop) seek(0); else pause();
+    return;
+  }
+  drive();
+  if (P.primed) steady();
+}
+
+function goLive() {
+  P.live = true;
+  P.primed = false;
+  const c = current;
   for (const s of P.sides) {
     if (s.failed) continue;
-    try { s.v.currentTime = Math.min(t, Math.max(0, s.dur - 0.001)); } catch (e) { /* not seekable yet */ }
+    s.pl = player(s.k);
+    s.pl.f.title = `Video: ${s.k === 'a' ? c.modelLabel : c.modelLabel + ' + nano-skills'}`;
+    show(s.pl, s.s.yt);
+  }
+  fitAll();
+}
+function seek(t, ahead = true) {
+  if (!P.master) return;
+  t = Math.min(Math.max(t, 0), lastMoment());
+  if (!P.live || !P.primed) {      // not there yet: the players load, and start from here
+    P.startAt = t;
+    if (!P.live) goLive();
+  } else {
+    for (const s of P.sides) if (!s.failed && s.pl) reach(s, t, ahead);
+    P.calm = clock() + 900;
   }
   drive();
   renderTime(true);
 }
 function play() {
+  if (!P.master && current && P.sides.length) {      // nothing could be played: the button tries again
+    for (const s of P.sides) { s.failed = false; panes[s.k].classList.remove('failed'); }
+    retime();
+    P.live = false;
+  }
   if (!P.master) return;
-  if (now() >= P.total - 0.05) seek(0);
   P.playing = true;
-  screens.classList.add('started');
+  if (!P.live) goLive();
+  else if (P.primed && now() >= lastMoment() - 0.05) seek(0);
   drive();
   renderPlay();
 }
 function pause() {
   P.playing = false;
-  for (const s of P.sides) s.v.pause();
   drive();
   renderPlay();
 }
@@ -549,81 +779,67 @@ function renderTime(force) {
   if (!force && text === shownTime) return;
   shownTime = text;
   ui.now.textContent = text;
-  ui.seek.value = t;
+  if (P.scrub == null) ui.seek.value = t;
   ui.seek.style.setProperty('--p', (P.total ? t / P.total * 100 : 0).toFixed(2) + '%');
 }
-
-function frame(ts) {
+function frame() {
   requestAnimationFrame(frame);
   if (!current) return;
   renderTime(false);
-  if (!P.playing || !P.master) return;
-  const t = now();
-  if (P.master.v.ended || t >= P.total - 0.04) {
-    if (P.loop) seek(0); else pause();
-    return;
-  }
-  if (ts - P.lastDrive > 250) { P.lastDrive = ts; drive(); }
-  if (ts - P.lastFix > 700) {
-    for (const s of P.sides) {
-      if (s === P.master || s.over || s.wait || s.failed || s.v.paused || s.v.seeking) continue;
-      if (Math.abs(s.v.currentTime - t) > 0.09) { s.v.currentTime = Math.min(t, s.dur - 0.001); P.lastFix = ts; }
-    }
-  }
+  beat();
 }
+setInterval(beat, 250);
 
-for (const k of ['a', 'b']) {
-  const v = vids[k];
-  v.addEventListener('loadedmetadata', () => {
-    const side = sideOf(k);
-    v.playbackRate = P.rate;
-    if (!side) return;
-    if (Number.isFinite(v.duration) && v.duration > 0) side.dur = v.duration;
-    applyAudio();
-    side.vw = v.videoWidth;
-    side.vh = v.videoHeight;
-    retime();
-    renderSpecs();
-    drive();
-  });
-  for (const ev of ['waiting', 'canplay', 'canplaythrough', 'playing', 'seeked', 'ended']) v.addEventListener(ev, drive);
+// While the bar is dragged the players are sent along it a few times a second, within what they have loaded;
+// where it is let go they are sent for good.
+let scrubAt = 0, scrubEnd = 0;
+function scrub(done) {
+  const t = Math.min(+ui.seek.value, lastMoment());
+  clearTimeout(scrubEnd);
+  if (done) { P.scrub = null; seek(t); return; }
+  P.scrub = t;
+  if (clock() - scrubAt > 90) { scrubAt = clock(); seek(t, false); } else renderTime(true);
+  scrubEnd = setTimeout(() => scrub(true), 220);
 }
 
 function applyAudio() {
   for (const k of ['a', 'b']) {
-    const tag = $('.tag', panes[k]), on = P.audio === k;
-    tag.disabled = false;
-    vids[k].muted = !on;
+    const tag = $('.tag', panes[k]), on = P.audio === k, pl = players[k];
     tag.setAttribute('aria-pressed', String(on));
     tag.title = on ? 'Mute' : 'Play this video’s sound';
+    if (pl && pl.heard) pl.ask(on ? 'unMute' : 'mute');
   }
 }
 function fullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
   else if (viewer.requestFullscreen) viewer.requestFullscreen().catch(() => {});
 }
+// The first touch of the viewer or the list opens the connection to YouTube, so the first play starts sooner.
+function warm() {
+  if (warm.done) return;
+  warm.done = true;
+  for (const href of [YT, 'https://i.ytimg.com']) document.head.append(Object.assign(document.createElement('link'), { rel: 'preconnect', href }));
+}
 
 function loadCase(c) {
   current = c;
-  P.playing = false;
-  P.sides = [];
+  Object.assign(P, { playing: false, live: false, primed: false, startAt: 0, scrub: null, sides: [] });
   screens.classList.remove('started');
   for (const k of ['a', 'b']) {
-    const s = c[k], pane = panes[k];
+    const s = c[k], pane = panes[k], pl = players[k];
     pane.className = `pane pane-${k}` + (s ? '' : ' empty');
     $('.poster', pane).style.backgroundImage = s ? `url("${s.thumb}")` : '';
-    const side = { k, v: vids[k], s, dur: s ? s.dur : 0, failed: false, vw: 0, vh: 0, over: false, wait: false };
-    setSources(side);
-    if (s) P.sides.push(side);
+    $('.msg.fail a', pane).href = s ? `${YT}/watch?v=${s.yt}` : YT;
+    if (pl) {      // what the pane's player holds belongs to another comparison
+      Object.assign(pl, { video: '', cmd: '', state: undefined, quality: '' });
+      if (pl.heard) pl.ask('stopVideo');
+    }
+    if (s) P.sides.push({ k, s, dur: s.dur, pl: null, failed: false, over: false, wait: false, held: false, since: 0 });
   }
   retime();
   const names = arms(c);
-  for (const k of ['a', 'b']) {
-    $('.tag span', panes[k]).textContent = names[k];
-    vids[k].setAttribute('aria-label', `Video: ${k === 'a' ? c.modelLabel : c.modelLabel + ' + nano-skills'}`);
-  }
+  for (const k of ['a', 'b']) $('.tag span', panes[k]).textContent = names[k];
   applyAudio();
-  for (const k of ['a', 'b']) vids[k].defaultPlaybackRate = vids[k].playbackRate = P.rate;
   renderPlay();
   renderTime(true);
 }
@@ -636,22 +852,29 @@ function renderSpecs() {
   for (const k of ['a', 'b']) {
     const s = c[k], side = sideOf(k), spec = $('#spec-' + k);
     $('b', spec).textContent = names[k];
+    const q = side && side.pl && side.pl.video && QUALITY[side.pl.quality];      // what YouTube streams at the moment
     $('.readout', spec).textContent = s
-      ? [`${side && side.vw || s.w}×${side && side.vh || s.h}`, `${s.fps} fps`, secs(side ? side.dur : s.dur)].join(' · ')
+      ? [`${s.w}×${s.h}`, `${s.fps} fps`, secs(side ? side.dur : s.dur), ...(q ? [`playing at ${q}`] : [])].join(' · ')
       : 'No video';
   }
 }
 
 function renderSourceLinks(c) {
   for (const [side, folder] of [['a', 'no-skill'], ['b', 'with-skill']]) {
-    const link = $('#spec-' + side + ' .source-link');
+    const version = side === 'a' ? 'baseline' : 'with nano-skills';
+    const tube = $('#spec-' + side + ' .tube');
+    tube.hidden = !c[side];
+    if (c[side]) {
+      tube.href = `${YT}/watch?v=${c[side].yt}`;
+      tube.setAttribute('aria-label', `${c.title}, ${c.modelLabel}, ${version}, on YouTube (opens in a new tab)`);
+    } else tube.removeAttribute('href');
+    const link = $('#spec-' + side + ' .code');
     link.hidden = !c.sourceDir;
     if (link.hidden) {
       link.removeAttribute('href');
       continue;
     }
     link.href = `https://github.com/nanolize/code2video-nano/tree/main/${c.sourceDir}/${folder}`;
-    const version = side === 'a' ? 'baseline' : 'with nano-skills';
     link.setAttribute('aria-label', `Source code for ${c.title}, ${c.modelLabel}, ${version} (opens in a new tab)`);
   }
 }
@@ -776,13 +999,15 @@ $('#l-head').addEventListener('click', e => {
 $('#l-body').addEventListener('click', e => { const tr = e.target.closest('tr.row'); if (tr) select(byId(tr.dataset.id), { play: true, scroll: true }); });
 ui.play.addEventListener('click', toggle);
 screens.addEventListener('click', e => {
+  if (e.target.closest('a')) return;
   const tag = e.target.closest('.tag');
   if (!tag) return toggle();
-  if (tag.disabled) return;
   P.audio = P.audio === tag.dataset.audio ? 'off' : tag.dataset.audio;
   applyAudio();
 });
-ui.seek.addEventListener('input', () => seek(+ui.seek.value));
+ui.seek.addEventListener('input', () => scrub(false));
+ui.seek.addEventListener('change', () => scrub(true));
+for (const el of [viewer, $('#l-body')]) for (const type of ['pointerenter', 'touchstart', 'focusin']) el.addEventListener(type, warm, { passive: true });
 ui.fs.addEventListener('click', fullscreen);
 document.addEventListener('fullscreenchange', () => { ui.fs.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; });
 $('#prev').addEventListener('click', () => step(-1));
